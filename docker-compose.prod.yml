@@ -1,0 +1,143 @@
+# Production multi-account deployment for VexaBoard.
+# Designed to run behind a TLS-terminating reverse proxy (Caddy / Nginx / Traefik).
+#
+# Usage:
+#   cp .env.production.example .env.production
+#   # Fill all required secrets and OIDC settings in .env.production
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Optional isolated MP4 render service (opt-in only):
+#   docker compose -f docker-compose.prod.yml --env-file .env.production --profile video-export up -d --build
+
+services:
+  vexaboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - ALPINE_MIRROR=${ALPINE_MIRROR:-}
+        - NPM_REGISTRY=${NPM_REGISTRY:-}
+        - ALLOWED_FRAME_ANCESTORS=${ALLOWED_FRAME_ANCESTORS:-}
+        - NEXT_PUBLIC_MAIC_EDITOR_ENABLED=${NEXT_PUBLIC_MAIC_EDITOR_ENABLED:-}
+        - NEXT_PUBLIC_WORKBENCH_ENABLED=${NEXT_PUBLIC_WORKBENCH_ENABLED:-}
+        - NEXT_PUBLIC_ENABLE_PPTX_IMPORT=${NEXT_PUBLIC_ENABLE_PPTX_IMPORT:-}
+        - NEXT_PUBLIC_ENABLE_VIDEO_EXPORT=${NEXT_PUBLIC_ENABLE_VIDEO_EXPORT:-}
+        - NEXT_PUBLIC_VIDEO_EXPORT_CTA_DESTINATION=${NEXT_PUBLIC_VIDEO_EXPORT_CTA_DESTINATION:-off}
+    ports:
+      - '${VEXABOARD_PUBLISH_ADDRESS:-127.0.0.1}:${VEXABOARD_PORT:-3000}:3000'
+    environment:
+      - NODE_ENV=production
+      - VEXABOARD_DEPLOYMENT_MODE=public
+      - VEXABOARD_PUBLIC_URL=${VEXABOARD_PUBLIC_URL:?VEXABOARD_PUBLIC_URL must be set}
+      - OWNER_SINGLE_USER=false
+      - OWNER_ANONYMOUS_PREMINT=false
+      - TRUST_PROXY_HEADERS=true
+      - DATABASE_URL=${DATABASE_URL:-postgres://vexaboard:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/vexaboard}
+      - OPENMAIC_SECRET_KEY=${OPENMAIC_SECRET_KEY:?OPENMAIC_SECRET_KEY must be set}
+      - OIDC_SESSION_SECRET=${OIDC_SESSION_SECRET:-}
+      - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:?OIDC_ISSUER_URL must be set}
+      - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:?OIDC_CLIENT_ID must be set}
+      - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET:-}
+      - OIDC_TOKEN_AUTH_METHOD=${OIDC_TOKEN_AUTH_METHOD:-}
+      - OIDC_REDIRECT_URI=${OIDC_REDIRECT_URI:-}
+      - OIDC_SCOPES=${OIDC_SCOPES:-openid profile email}
+      - OIDC_SESSION_TTL_SECONDS=${OIDC_SESSION_TTL_SECONDS:-86400}
+      - OIDC_ALLOW_COURSE_PUBLISH=${OIDC_ALLOW_COURSE_PUBLISH:-true}
+      - OIDC_ADMIN_SUBS=${OIDC_ADMIN_SUBS:-}
+      - OIDC_BEARER_ENABLED=${OIDC_BEARER_ENABLED:-false}
+      - VEXABOARD_AI_RATE_LIMIT_PER_MIN=${VEXABOARD_AI_RATE_LIMIT_PER_MIN:-60}
+      - VEXABOARD_AUTH_RATE_LIMIT_PER_MIN=${VEXABOARD_AUTH_RATE_LIMIT_PER_MIN:-30}
+      - VEXABOARD_UPLOAD_RATE_LIMIT_PER_MIN=${VEXABOARD_UPLOAD_RATE_LIMIT_PER_MIN:-120}
+      - VEXABOARD_MAX_ASSET_UPLOAD_BYTES=${VEXABOARD_MAX_ASSET_UPLOAD_BYTES:-52428800}
+      - VEXABOARD_MAX_COURSES_PER_OWNER=${VEXABOARD_MAX_COURSES_PER_OWNER:-200}
+      - VEXABOARD_MAX_DAILY_RUNS_PER_OWNER=${VEXABOARD_MAX_DAILY_RUNS_PER_OWNER:-50}
+      - ASSET_QUOTA_BYTES=${ASSET_QUOTA_BYTES:-10737418240}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+      - OPENMAIC_AGENT_RUNTIME_STOP_TIMEOUT_MS=${OPENMAIC_AGENT_RUNTIME_STOP_TIMEOUT_MS:-25000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${VEXABOARD_MEMORY_LIMIT:-2g}
+    cpus: ${VEXABOARD_CPU_LIMIT:-2.0}
+    stop_grace_period: 35s
+    volumes:
+      - vexaboard-data:/app/data
+    networks:
+      - default
+      - db
+      - render
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=vexaboard
+      - POSTGRES_USER=vexaboard
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vexaboard -d vexaboard']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-1g}
+    volumes:
+      - vexaboard-postgres:/var/lib/postgresql/data
+    networks:
+      - db
+    restart: unless-stopped
+
+  render-service:
+    build:
+      context: .
+      dockerfile: render-service/Dockerfile
+      args:
+        - NPM_REGISTRY=${NPM_REGISTRY:-}
+    profiles:
+      - video-export
+    expose:
+      - '9000'
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - PORT=9000
+      - RENDER_RESOURCE_PROFILE=${RENDER_RESOURCE_PROFILE:-standard}
+      - PRODUCER_HEADLESS_SHELL_PATH=/usr/bin/chromium-headless-shell
+      - RENDER_MAX_CONCURRENCY=1
+      - RENDER_MAX_CONCURRENT_EXTRACTIONS=1
+      - RENDER_MAX_QUEUE=1
+      - RENDER_MAX_JOBS_PER_USER=1
+      - HF_STATIC_DEDUP=false
+    mem_limit: ${RENDER_SERVICE_MEMORY_LIMIT:-8g}
+    shm_size: 2gb
+    networks:
+      - render
+    restart: unless-stopped
+
+networks:
+  default: {}
+  db:
+    internal: true
+  render:
+    internal: true
+
+volumes:
+  vexaboard-data:
+  vexaboard-postgres:

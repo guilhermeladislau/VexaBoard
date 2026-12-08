@@ -1,0 +1,737 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSettingsStore } from '@/lib/store/settings';
+import { useTTSSelection } from '@/lib/audio/use-tts-selection';
+import { useAccountVoices } from '@/lib/audio/use-account-voices';
+import { slotTTSProvidersConfig } from '@/lib/audio/tts-selection';
+import { useBrowserTTS } from '@/lib/hooks/use-browser-tts';
+import { useBrowserVoices } from '@/lib/audio/use-browser-voices';
+import {
+  resolveAgentVoice,
+  resolveNarratorVoiceBinding,
+  narratorVoiceAfterMissingClone,
+  getSelectableProvidersWithVoices,
+  type ResolvedVoice,
+} from '@/lib/audio/voice-resolver';
+import { isTTSProviderEnabled } from '@/lib/audio/provider-enablement';
+import {
+  getDiscussionAudioElement,
+  releaseDiscussionAudioLine,
+} from '@/lib/audio/discussion-audio';
+import { useAllVoiceProfiles } from '@/lib/audio/voxcpm-voices';
+import { resolveAgentVoiceOptions } from '@/lib/audio/agent-voice';
+import type { AgentConfig } from '@/lib/orchestration/registry/types';
+import type { TTSProviderId } from '@/lib/audio/types';
+import type { AudioIndicatorState } from '@/components/roundtable/audio-indicator';
+import { useI18n } from '@/lib/hooks/use-i18n';
+import { resolveTTSModelForVoice } from '@/lib/audio/constants';
+import { splitNarrationText } from '@/lib/audio/tts-utils';
+import { isVoiceUnavailableCode } from '@/lib/audio/provider-error';
+import { toast } from 'sonner';
+import {
+  isVoiceBindingUnavailable,
+  markVoiceBindingNoticeShown,
+  markVoiceBindingUnavailable,
+  voiceBindingKey,
+} from '@/lib/audio/unavailable-voice-bindings';
+
+interface DiscussionTTSOptions {
+  /** Hold the teaching playhead at a failed chunk until the learner retries or stops. */
+  resumableNarration?: boolean;
+  enabled: boolean;
+  agents: AgentConfig[];
+  onAudioStateChange?: (agentId: string | null, state: AudioIndicatorState) => void;
+}
+
+interface NarrationChunk {
+  chunkIndex: number;
+  chunkCount: number;
+}
+
+export interface FailedNarration extends NarrationChunk {
+  messageId: string;
+  partId: string;
+  agentId: string | null;
+}
+
+interface QueueItem {
+  messageId: string;
+  partId: string;
+  text: string;
+  agentId: string | null;
+  providerId: TTSProviderId;
+  modelId?: string;
+  voiceId: string;
+  /** Set only on a substitute, for a single notice when the learner reaches it. */
+  fallbackFor?: string;
+  chunk?: NarrationChunk;
+}
+
+interface PreparedSegment {
+  /** The original queue entry and the voice actually sent for synthesis. */
+  queued: QueueItem;
+  item: QueueItem;
+  controller: AbortController;
+  // A prefetched failure is handled when its segment reaches the playback head.
+  result: Promise<{ audioUrl: string } | { error: unknown }>;
+}
+
+export function useDiscussionTTS({
+  enabled,
+  agents,
+  onAudioStateChange,
+  resumableNarration = false,
+}: DiscussionTTSOptions) {
+  const { locale, t } = useI18n();
+  // The tts slot's provider (the only one the server synthesizes with) and
+  // the user's voice for it.
+  const ttsSelectionValue = useTTSSelection();
+  const { unverifiedProviderId } = useAccountVoices();
+  const accountScope = ttsSelectionValue?.accountScope;
+  const ttsProvidersConfig = useMemo(
+    () => ttsSelectionValue?.providersConfig ?? slotTTSProvidersConfig(null),
+    [ttsSelectionValue],
+  );
+  const ttsSpeed = useSettingsStore((s) => s.ttsSpeed);
+  // A learner can silence the teaching playhead with either the speaker or the volume slider.
+  const ttsMuted = useSettingsStore((s) => s.ttsMuted || (resumableNarration && s.ttsVolume === 0));
+  const ttsVolume = useSettingsStore((s) => s.ttsVolume);
+  const playbackSpeed = useSettingsStore((s) => s.playbackSpeed);
+  const playbackSettings = { playbackSpeed, ttsMuted, ttsVolume, ttsSpeed, locale, accountScope };
+  const playbackSettingsRef = useRef(playbackSettings);
+  playbackSettingsRef.current = playbackSettings;
+  // Global lecture voice — used as fallback for teacher agent
+  const globalTtsProviderId = (ttsSelectionValue?.providerId ??
+    'browser-native-tts') as TTSProviderId;
+  const globalTtsVoice = ttsSelectionValue?.voice ?? 'default';
+  const agentVoiceOverrides = useSettingsStore((s) => s.agentVoiceOverrides);
+  const { profiles: voiceProfiles } = useAllVoiceProfiles();
+
+  const queueRef = useRef<QueueItem[]>([]);
+  const isPlayingRef = useRef(false);
+  const currentItemRef = useRef<QueueItem | null>(null);
+  const prefetchedRef = useRef<PreparedSegment | null>(null);
+  const prefetchNextRef = useRef<() => void>(() => {});
+  const finishAudioRef = useRef<((failure?: 'play' | 'media') => void) | null>(null);
+  const failedRef = useRef<{ item: QueueItem; prepared: boolean } | null>(null);
+  const [recovery, setRecovery] = useState<{
+    chunk: FailedNarration;
+    phase: 'failed' | 'retrying';
+  } | null>(null);
+  const playAttempt = useRef(0);
+  const pausedRef = useRef(false);
+  /** Tracks which TTS provider is currently speaking (for pause/resume delegation) */
+  const currentProviderRef = useRef<TTSProviderId | null>(null);
+  const segmentDoneCounterRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  /**
+   * Identifies the line that currently owns the reused element. Element identity
+   * can no longer tell lines apart (there is one element), so a stale `ended` /
+   * `error` / rejected-play path from an earlier line must be recognised by its
+   * token instead of by which element it came from.
+   */
+  const playbackTokenRef = useRef(0);
+  const onAudioStateChangeRef = useRef(onAudioStateChange);
+  onAudioStateChangeRef.current = onAudioStateChange;
+  const processQueueRef = useRef<() => void>(() => {});
+
+  // A pause can reject an outstanding play(). Its rejection must not retire a clip
+  // the learner kept, including when they have already pressed Resume on that clip.
+  const playCurrentAudio = useCallback(() => {
+    const audio = audioRef.current;
+    const finish = finishAudioRef.current;
+    if (!audio || !finish) return;
+    const attempt = ++playAttempt.current;
+    void audio.play().then(
+      () => {
+        if (finish === finishAudioRef.current && attempt === playAttempt.current)
+          prefetchNextRef.current();
+      },
+      (error: unknown) => {
+        if (!pausedRef.current && attempt === playAttempt.current)
+          finish(
+            (error as { name?: string } | null)?.name === 'NotSupportedError' ? 'media' : 'play',
+          );
+      },
+    );
+  }, []);
+
+  const holdFailedChunk = useCallback((item: QueueItem, prepared = false) => {
+    if (!item.chunk || playbackSettingsRef.current.ttsMuted) return false;
+    failedRef.current = { item, prepared };
+    setRecovery({
+      phase: 'failed',
+      chunk: {
+        messageId: item.messageId,
+        partId: item.partId,
+        agentId: item.agentId,
+        ...item.chunk,
+      },
+    });
+    return true;
+  }, []);
+
+  const finishChunk = useCallback(
+    (item: QueueItem, failed = false) => {
+      currentItemRef.current = null;
+      currentProviderRef.current = null;
+      isPlayingRef.current = false;
+      onAudioStateChangeRef.current?.(
+        item.providerId === 'browser-native-tts' ? null : item.agentId,
+        'idle',
+      );
+      if (failed && holdFailedChunk(item)) return;
+      setRecovery(null);
+      if (!item.chunk || item.chunk.chunkIndex + 1 === item.chunk.chunkCount)
+        segmentDoneCounterRef.current++;
+      if (!pausedRef.current) queueMicrotask(() => processQueueRef.current());
+    },
+    [holdFailedChunk],
+  );
+
+  const finishBrowserLine = useCallback(
+    (failed = false) => {
+      const item = currentItemRef.current;
+      if (item?.providerId === 'browser-native-tts') finishChunk(item, failed);
+    },
+    [finishChunk],
+  );
+
+  // A manual retry can spend time synthesizing or waiting for playback permission.
+  // Only actual playback clears that indication; prefetch does not change it.
+  const reportPlaying = useCallback((item: QueueItem) => {
+    if (failedRef.current || pausedRef.current) return;
+    setRecovery(null);
+    onAudioStateChangeRef.current?.(item.agentId, 'playing');
+  }, []);
+
+  const {
+    speak: browserSpeak,
+    pause: browserPause,
+    resume: browserResume,
+    cancel: browserCancel,
+  } = useBrowserTTS({
+    // Same speed, volume and mute as server audio in the discussion and as
+    // browser speech in the lecture; read per sentence, so a change applies
+    // from the next sentence.
+    getSettings: () => {
+      const settings = playbackSettingsRef.current;
+      return {
+        locale: settings.locale,
+        rate: settings.ttsSpeed * settings.playbackSpeed,
+        volume: settings.ttsVolume,
+        muted: settings.ttsMuted,
+      };
+    },
+    onStart: () => {
+      const item = currentItemRef.current;
+      if (item?.providerId === 'browser-native-tts') reportPlaying(item);
+    },
+    onError: () => {
+      const item = currentItemRef.current;
+      if (item?.providerId !== 'browser-native-tts') return;
+      if (item.chunk) {
+        browserCancelRef.current();
+        finishBrowserLine(true);
+      } else if (!pausedRef.current) onAudioStateChangeRef.current?.(item.agentId, 'generating');
+    },
+    onEnd: finishBrowserLine,
+  });
+  const browserCancelRef = useRef(browserCancel);
+  browserCancelRef.current = browserCancel;
+  const browserSpeakRef = useRef(browserSpeak);
+  browserSpeakRef.current = browserSpeak;
+  const browserPauseRef = useRef(browserPause);
+  browserPauseRef.current = browserPause;
+  const browserResumeRef = useRef(browserResume);
+  browserResumeRef.current = browserResume;
+
+  // Build agent index map for deterministic voice resolution
+  const agentIndexMap = useRef<Map<string, number>>(new Map());
+  useEffect(() => {
+    const map = new Map<string, number>();
+    agents.forEach((agent, i) => map.set(agent.id, i));
+    agentIndexMap.current = map;
+  }, [agents]);
+
+  // Browser-native voices (dynamic, client-only) — same source the AgentBar
+  // picker uses, so discussion resolution and the picker stay in sync.
+  const browserVoices = useBrowserVoices();
+
+  const resolveVoiceForAgent = useCallback(
+    (agentId: string | null): ResolvedVoice | null => {
+      // ONE selectable-provider list shared with the AgentBar picker: enabled
+      // server/custom providers + opt-in browser-native. Students resolve against
+      // it (fixes the #665 student-silence bug); the teacher uses the global
+      // lecture voice (below).
+      const providers = getSelectableProvidersWithVoices(
+        ttsProvidersConfig,
+        voiceProfiles,
+        browserVoices,
+      );
+      const firstVoice = (): ResolvedVoice | null =>
+        providers.length > 0
+          ? {
+              providerId: providers[0].providerId,
+              voiceId: providers[0].voices[0]?.id ?? 'default',
+            }
+          : null;
+
+      const agent = agentId ? agents.find((a) => a.id === agentId) : undefined;
+      if (!agent) return firstVoice();
+
+      // Teacher's voice = the global lecture selection, honored VERBATIM (incl.
+      // its model) whenever that provider is enabled — identical to what the
+      // lecture narration sends (lib/audio/narration-tts), so lecture and
+      // discussion teacher never diverge. No voiceId re-validation/fallback that
+      // could swap the user's chosen voice. Only if the global provider is itself
+      // disabled does the teacher fall back to an enabled provider.
+      if (agent.role === 'teacher') {
+        const resolved = resolveNarratorVoiceBinding(
+          agent.voiceConfig,
+          {
+            providerId: globalTtsProviderId,
+            voiceId: globalTtsVoice,
+            modelId: ttsProvidersConfig[globalTtsProviderId]?.modelId,
+          },
+          ttsProvidersConfig,
+        );
+        return isTTSProviderEnabled(resolved.providerId, ttsProvidersConfig[resolved.providerId])
+          ? resolved
+          : firstVoice();
+      }
+
+      const index = agentIndexMap.current.get(agentId!) ?? 0;
+      return resolveAgentVoice(agent, index, providers, agentVoiceOverrides, unverifiedProviderId);
+    },
+    [
+      agents,
+      ttsProvidersConfig,
+      voiceProfiles,
+      browserVoices,
+      globalTtsProviderId,
+      globalTtsVoice,
+      agentVoiceOverrides,
+      unverifiedProviderId,
+    ],
+  );
+
+  // Keep the assigned voice in the queue. Resolve an account's known refusals when
+  // synthesis starts, including lookahead: another line may just have learned one.
+  const playableItem = useCallback(
+    (item: QueueItem): QueueItem | null => {
+      const isUnavailable = (voice: ResolvedVoice) =>
+        isVoiceBindingUnavailable(voice, playbackSettingsRef.current.accountScope);
+      if (!item.agentId || !isUnavailable(item)) return item;
+      const fallback = narratorVoiceAfterMissingClone({
+        bound: item,
+        failed: item,
+        globalVoice: {
+          providerId: globalTtsProviderId,
+          voiceId: globalTtsVoice,
+          modelId: ttsProvidersConfig[globalTtsProviderId]?.modelId,
+        },
+        providerConfigs: ttsProvidersConfig,
+        usedFallbackVoice: false,
+        isUnavailable,
+      });
+      return fallback
+        ? {
+            ...item,
+            providerId: fallback.providerId,
+            voiceId: fallback.voiceId,
+            modelId: fallback.modelId,
+            fallbackFor: voiceBindingKey(item, playbackSettingsRef.current.accountScope),
+          }
+        : null;
+    },
+    [globalTtsProviderId, globalTtsVoice, ttsProvidersConfig],
+  );
+
+  const generateAudio = useCallback(
+    async (item: QueueItem, controller: AbortController): Promise<string> => {
+      const providerConfig = ttsProvidersConfig[item.providerId];
+      const agent = item.agentId ? agents.find((a) => a.id === item.agentId) : undefined;
+      const providerOptions = await resolveAgentVoiceOptions(agent, {
+        providerId: item.providerId,
+        providerConfig: { ...providerConfig, modelId: item.modelId || providerConfig?.modelId },
+        voiceId: item.voiceId,
+        language: locale,
+      });
+      controller.signal.throwIfAborted();
+      // A queued line can resume under a different account.
+      const requestScope = playbackSettingsRef.current.accountScope;
+      const res = await fetch('/api/generate/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // The tts slot names the provider and model on the server.
+        body: JSON.stringify({
+          text: item.text,
+          audioId:
+            item.chunk && item.chunk.chunkCount > 1
+              ? `${item.partId}:chunk-${item.chunk.chunkIndex + 1}`
+              : item.partId,
+          ...(item.chunk && { resumableNarration: true }),
+          ttsVoice: item.voiceId,
+          ttsSpeed: ttsSpeed,
+          ttsProviderOptions: providerOptions,
+        }),
+        signal: controller.signal,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw Object.assign(
+          new Error(typeof data.error === 'string' ? data.error : `TTS API error: ${res.status}`),
+          { errorCode: data.errorCode, accountScope: requestScope },
+        );
+      }
+      if (!data.base64) throw new Error('No audio in response');
+
+      controller.signal.throwIfAborted();
+      return `data:audio/${data.format || 'mp3'};base64,${data.base64}`;
+    },
+    [agents, locale, ttsProvidersConfig, ttsSpeed],
+  );
+
+  const prefetchNext = useCallback(() => {
+    // One active synthesis at a time, with at most one prepared segment ahead
+    // of playback. Browser speech stays on the sequential playback path.
+    if (!enabled || ttsMuted || pausedRef.current || failedRef.current || !isPlayingRef.current)
+      return;
+    if (abortControllerRef.current || prefetchedRef.current) return;
+    const queued = queueRef.current[0];
+    const item = queued && playableItem(queued);
+    if (!item || item.providerId === 'browser-native-tts') return;
+    const controller = new AbortController();
+    prefetchedRef.current = {
+      queued,
+      item,
+      controller,
+      result: generateAudio(item, controller).then(
+        (audioUrl) => ({ audioUrl }),
+        (error: unknown) => ({ error }),
+      ),
+    };
+  }, [enabled, ttsMuted, generateAudio, playableItem]);
+  prefetchNextRef.current = prefetchNext;
+
+  const processQueue = useCallback(async () => {
+    if (pausedRef.current || failedRef.current) return;
+    if (isPlayingRef.current || queueRef.current.length === 0) return;
+    if (!enabled || ttsMuted) {
+      queueRef.current = [];
+      return;
+    }
+
+    const queued = queueRef.current.shift()!;
+    const prefetched = prefetchedRef.current?.queued === queued ? prefetchedRef.current : null;
+    if (prefetched) prefetchedRef.current = null;
+    const item = prefetched?.item ?? playableItem(queued);
+    if (!item) {
+      finishChunk(queued, true);
+      return;
+    }
+    if (item.fallbackFor && markVoiceBindingNoticeShown(item.fallbackFor)) {
+      toast.warning(t('settings.qwenCloneDiscussionUnavailable'));
+    }
+    isPlayingRef.current = true;
+    currentItemRef.current = item;
+
+    // Browser TTS
+    if (item.providerId === 'browser-native-tts') {
+      currentProviderRef.current = item.providerId;
+      onAudioStateChangeRef.current?.(item.agentId, 'generating');
+      void browserSpeakRef.current(item.text, item.voiceId).then((started) => {
+        // Nothing will be spoken (e.g. no speech support): the line is over.
+        if (!started && currentItemRef.current === item) finishBrowserLine(true);
+      });
+      prefetchNextRef.current();
+      return;
+    }
+
+    // Server TTS — use the item's provider, not the global one
+    currentProviderRef.current = item.providerId;
+    onAudioStateChangeRef.current?.(item.agentId, 'generating');
+    const controller = prefetched?.controller ?? new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const result = prefetched
+        ? await prefetched.result
+        : await generateAudio(item, controller).then(
+            (audioUrl) => ({ audioUrl }),
+            (error: unknown) => ({ error }),
+          );
+      if (controller.signal.aborted || currentItemRef.current !== item) return;
+      if ('error' in result) throw result.error;
+      abortControllerRef.current = null;
+      const audioUrl = result.audioUrl;
+      // Reuse this playback module's element rather than creating one per line:
+      // a fresh element's programmatic play() is what mobile autoplay policies
+      // refuse, which left the discussion silent from the second line on.
+      const audio = getDiscussionAudioElement();
+      const token = ++playbackTokenRef.current;
+      audio.src = audioUrl;
+      const settings = playbackSettingsRef.current;
+      audio.defaultPlaybackRate = settings.playbackSpeed;
+      audio.playbackRate = settings.playbackSpeed;
+      audio.volume = settings.ttsMuted ? 0 : settings.ttsVolume;
+      audioRef.current = audio;
+      const finish = (failure?: 'play' | 'media') => {
+        if (token !== playbackTokenRef.current || currentItemRef.current !== item) return;
+        // A refused play can use this exact clip during the next user gesture.
+        if (failure === 'play' && holdFailedChunk(queued, true)) {
+          onAudioStateChangeRef.current?.(item.agentId, 'idle');
+          return;
+        }
+        audioRef.current = null;
+        finishAudioRef.current = null;
+        releaseDiscussionAudioLine(audio);
+        finishChunk(queued, !!failure);
+      };
+      finishAudioRef.current = finish;
+      // Assignment rather than addEventListener: the element is reused, so a
+      // listener would otherwise accumulate once per line and fire this callback
+      // several times for one line.
+      audio.onended = () => finish();
+      audio.onerror = () => finish('media');
+      audio.onplaying = () => {
+        if (currentItemRef.current === item && !audio.paused) reportPlaying(item);
+      };
+      audio.onwaiting = () => {
+        if (currentItemRef.current === item && !pausedRef.current && !audio.paused)
+          onAudioStateChangeRef.current?.(item.agentId, 'generating');
+      };
+      audio.onpause = () => {
+        if (currentItemRef.current === item && audio.paused)
+          onAudioStateChangeRef.current?.(item.agentId, 'idle');
+      };
+      if (!pausedRef.current) playCurrentAudio();
+    } catch (err) {
+      if (controller.signal.aborted || currentItemRef.current !== item) return;
+      if (finishAudioRef.current) {
+        finishAudioRef.current('media');
+        return;
+      }
+      abortControllerRef.current = null;
+      const failure = err as { errorCode?: unknown; accountScope?: string } | undefined;
+      if (
+        failure?.errorCode === 'QWEN_VC_RECLONE_REQUIRED' &&
+        markVoiceBindingNoticeShown(voiceBindingKey(item))
+      ) {
+        toast.warning(t('settings.qwenCloneMigrationHint'));
+      }
+      let retry = false;
+      if (item.agentId && isVoiceUnavailableCode(failure?.errorCode)) {
+        markVoiceBindingUnavailable(item, failure?.accountScope);
+        // Resolve the same line against the account that actually retries it.
+        if (
+          !item.fallbackFor ||
+          failure?.accountScope !== playbackSettingsRef.current.accountScope
+        ) {
+          retry = true;
+          queueRef.current.unshift(queued);
+        }
+      }
+      if ((err as Error).name !== 'AbortError') {
+        console.error('[DiscussionTTS] TTS generation failed:', err);
+      }
+      if (retry) {
+        currentItemRef.current = null;
+        currentProviderRef.current = null;
+        isPlayingRef.current = false;
+        onAudioStateChangeRef.current?.(item.agentId, 'idle');
+        if (!pausedRef.current) queueMicrotask(() => processQueueRef.current());
+      } else finishChunk(queued, true);
+    }
+  }, [
+    enabled,
+    t,
+    ttsMuted,
+    generateAudio,
+    finishBrowserLine,
+    finishChunk,
+    holdFailedChunk,
+    playCurrentAudio,
+    reportPlaying,
+    playableItem,
+  ]);
+
+  processQueueRef.current = processQueue;
+
+  const handleSegmentSealed = useCallback(
+    (messageId: string, partId: string, fullText: string, agentId: string | null) => {
+      if (!enabled || ttsMuted || !fullText.trim()) return;
+
+      // No enabled provider for this agent ⇒ skip TTS (no silent browser-native).
+      const resolved = resolveVoiceForAgent(agentId);
+      if (!resolved) return;
+      const { providerId, modelId, voiceId } = resolved;
+      const effectiveModelId = resolveTTSModelForVoice(
+        providerId,
+        voiceId,
+        modelId ?? ttsProvidersConfig[providerId]?.modelId,
+        ttsProvidersConfig[providerId]?.voices,
+      );
+      const chunks = resumableNarration ? splitNarrationText(fullText) : [fullText];
+      for (const [chunkIndex, text] of chunks.entries()) {
+        queueRef.current.push({
+          messageId,
+          partId,
+          text,
+          agentId,
+          providerId,
+          modelId: effectiveModelId,
+          voiceId,
+          ...(resumableNarration && { chunk: { chunkIndex, chunkCount: chunks.length } }),
+        });
+      }
+
+      if (!isPlayingRef.current) {
+        processQueueRef.current();
+      } else {
+        prefetchNextRef.current();
+      }
+    },
+    [enabled, ttsMuted, resolveVoiceForAgent, ttsProvidersConfig, resumableNarration],
+  );
+
+  const retryNarration = useCallback(() => {
+    const failed = failedRef.current;
+    if (!failed || playbackSettingsRef.current.ttsMuted) return;
+    failedRef.current = null;
+    setRecovery((current) => current && { ...current, phase: 'retrying' });
+    if (failed.prepared) {
+      if (!pausedRef.current) playCurrentAudio();
+    } else {
+      queueRef.current.unshift(failed.item);
+      processQueueRef.current();
+    }
+  }, [playCurrentAudio]);
+
+  const cleanup = useCallback(() => {
+    failedRef.current = null;
+    setRecovery(null);
+    pausedRef.current = false;
+    currentProviderRef.current = null;
+    currentItemRef.current = null;
+    finishAudioRef.current = null;
+    prefetchedRef.current?.controller.abort();
+    prefetchedRef.current = null;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    // The element outlives this line now, so the line's handlers have to go with
+    // it: a leftover handler would let a late event finish the *next* line.
+    playbackTokenRef.current++;
+    if (audioRef.current) {
+      const audio = audioRef.current;
+      audioRef.current = null;
+      releaseDiscussionAudioLine(audio);
+    }
+    browserCancelRef.current();
+    queueRef.current = [];
+    isPlayingRef.current = false;
+    segmentDoneCounterRef.current = 0;
+    onAudioStateChangeRef.current?.(null, 'idle');
+  }, []);
+
+  /** Pause TTS audio (browser-native or server). Does NOT stop the SSE stream. */
+  const pause = useCallback(() => {
+    if (pausedRef.current) return;
+    pausedRef.current = true;
+    if (currentItemRef.current)
+      onAudioStateChangeRef.current?.(currentItemRef.current.agentId, 'idle');
+    if (currentProviderRef.current === 'browser-native-tts') {
+      browserPauseRef.current();
+    } else if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+    }
+  }, []);
+
+  /** Resume TTS audio. If the previous utterance already ended while paused, advance the queue. */
+  const resume = useCallback(() => {
+    if (!pausedRef.current) return;
+    pausedRef.current = false;
+    if (failedRef.current) return;
+    if (currentProviderRef.current === 'browser-native-tts') {
+      browserResumeRef.current();
+    } else if (audioRef.current && audioRef.current.paused) {
+      playCurrentAudio();
+    } else if (!isPlayingRef.current) {
+      // Audio finished while paused — kick-start the queue
+      processQueueRef.current();
+    }
+    prefetchNextRef.current();
+  }, [playCurrentAudio]);
+
+  // Sync playbackSpeed to currently playing audio in real-time
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.defaultPlaybackRate = playbackSpeed;
+      audioRef.current.playbackRate = playbackSpeed;
+    }
+  }, [playbackSpeed]);
+
+  // Sync volume and mute to currently playing audio in real-time
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = ttsMuted ? 0 : ttsVolume;
+    }
+  }, [ttsVolume, ttsMuted]);
+
+  // Muting keeps the current clip's position (the volume effect silences it).
+  // PlaybackChromeRoot also sets enabled=false while muted, so distinguish
+  // that from turning TTS off. Only speculative work is cancelled on mute.
+  useEffect(() => {
+    if (ttsMuted && failedRef.current) {
+      cleanup();
+    } else if (ttsMuted) {
+      prefetchedRef.current?.controller.abort();
+      prefetchedRef.current = null;
+    } else if (!enabled) {
+      cleanup();
+    } else {
+      prefetchNextRef.current();
+    }
+  }, [enabled, ttsMuted, cleanup]);
+
+  useEffect(() => cleanup, [cleanup]);
+
+  /**
+   * Returns true when TTS audio for the *current* segment is still playing.
+   * Uses a monotonic counter so the buffer releases as soon as one segment's
+   * audio finishes, even if the next segment starts immediately.
+   *
+   * Given a segment's ids, it answers for that segment only: whether it is
+   * still playing, synthesizing or queued. A short segment can finish before
+   * its text is shown, and the counter alone would then hold that text until
+   * the next segment had played as well.
+   */
+  const shouldHold = useCallback((messageId?: string, partId?: string) => {
+    const isSegment = (item: QueueItem | null) =>
+      !!item && item.messageId === messageId && item.partId === partId;
+    return {
+      holding:
+        partId === undefined
+          ? !!failedRef.current || isPlayingRef.current || queueRef.current.length > 0
+          : isSegment(failedRef.current?.item ?? null) ||
+            isSegment(currentItemRef.current) ||
+            queueRef.current.some(isSegment),
+      segmentDone: segmentDoneCounterRef.current,
+    };
+  }, []);
+
+  return {
+    handleSegmentSealed,
+    cleanup,
+    pause,
+    resume,
+    shouldHold,
+    retryNarration,
+    failedNarration: recovery?.phase === 'failed' ? recovery.chunk : null,
+    retryingNarration: !ttsMuted && recovery?.phase === 'retrying' ? recovery.chunk : null,
+  };
+}

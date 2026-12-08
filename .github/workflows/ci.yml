@@ -1,0 +1,83 @@
+name: VexaBoard CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check Node engine contract & i18n keys
+        run: |
+          pnpm check:node-engine
+          pnpm check:i18n-keys
+
+      - name: Lint & Typecheck
+        run: |
+          pnpm lint
+          npx tsc --noEmit
+
+      - name: Run unit, identity & cross-account isolation tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
+  postgres-contracts:
+    name: PostgreSQL Persistence & Migration Contracts
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: vexaboard_ci
+          POSTGRES_USER: vexaboard
+          POSTGRES_PASSWORD: vexaboard_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U vexaboard -d vexaboard_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgres://vexaboard:vexaboard_ci_password@127.0.0.1:5432/vexaboard_ci
+      PG_TEST_DATABASE_URL: postgres://vexaboard:vexaboard_ci_password@127.0.0.1:5432/vexaboard_ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run PostgreSQL persistence & migration contract tests
+        run: pnpm vitest run tests/persistence/schema-migrations.pg.test.ts tests/persistence/owner-claims.pg.test.ts tests/persistence/workspace-model-config.pg.test.ts

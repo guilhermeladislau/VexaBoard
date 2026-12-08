@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="vb-bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="52%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="vb-teal" x1="256" y1="128" x2="392" y2="384" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <linearGradient id="vb-white" x1="120" y1="128" x2="276" y2="384" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#vb-bg)"/>
+  <rect x="52" y="52" width="408" height="408" rx="80" stroke="#93c5fd" stroke-opacity="0.22" stroke-width="6"/>
+  <!-- Left wing of the VexaBoard geometric V prism -->
+  <path d="M126 142C122 132 129 122 140 122H192C199 122 205 126 208 133L268 286L238 378C234 387 221 387 217 378L126 142Z" fill="url(#vb-white)"/>
+  <!-- Right wing of the VexaBoard geometric V prism -->
+  <path d="M386 142C390 132 383 122 372 122H320C313 122 307 126 304 133L244 286L274 378C278 387 291 387 295 378L386 142Z" fill="url(#vb-teal)"/>
+  <!-- Apex keystone join -->
+  <path d="M225 362L256 286L287 362L269 390C263 398 249 398 243 390L225 362Z" fill="#f8fafc"/>
+  <!-- Interactive node indicator -->
+  <circle cx="384" cy="364" r="24" fill="#38bdf8"/>
+</svg>

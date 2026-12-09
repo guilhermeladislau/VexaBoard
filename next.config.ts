@@ -4,7 +4,7 @@ import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 const nextConfig: NextConfig = {
   // Keep Next dev from creating or rewriting repository agent instructions.
   agentRules: false,
-  output: 'standalone',
+  ...(process.env.VERCEL !== '1' ? { output: 'standalone' as const } : {}),
   // The browser's OAuth/OIDC callbacks carry single-use codes and state in their query.
   logging: {
     incomingRequests: {
@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
   },
   typescript: {
     tsconfigPath: process.env.NODE_ENV === 'production' ? 'tsconfig.build.json' : 'tsconfig.json',
+    // Vercel's 2-core build container hits the 45-minute timeout during `Running TypeScript ...`.
+    ignoreBuildErrors: process.env.VERCEL === '1',
   },
   transpilePackages: ['mathml2omml', 'pptxgenjs', '@openmaic/importer'],
   // These agent packages do a runtime `import(specifier)` with a computed

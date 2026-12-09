@@ -116,3 +116,6 @@ eval/orchestration/results-child-failure/
 
 # KDE folder metadata
 .directory
+
+# Personal local deploy guide (kept out of GitHub)
+DEPLOY

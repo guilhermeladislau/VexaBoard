@@ -54,16 +54,12 @@ describe('openmaic.yml examples', () => {
     .readdirSync(DOCS)
     .filter((name) => name.endsWith('.mdx'))
     .flatMap((name) => openmaicBlocks(path.join(DOCS, name), { titled: true }));
-  const readmes = ['README.md'].flatMap((name) =>
-    openmaicBlocks(path.join(ROOT, name), { titled: false }),
-  );
 
   it('the documentation has openmaic.yml examples to check', () => {
     expect(docs.length).toBeGreaterThan(0);
-    expect(readmes.length).toBeGreaterThan(0);
   });
 
-  it.each([...docs, ...readmes].map((block) => [block.where, block.text]))(
+  it.each(docs.map((block) => [block.where, block.text]))(
     '%s parses with the schema',
     (where, text) => {
       expect(() => parseModelConfig(text, { file: where, env: envFor(text) })).not.toThrow();

@@ -150,9 +150,9 @@ export function PageRail({
           onPointerMove={handleResizeMove}
           onPointerUp={handleResizeEnd}
           onPointerCancel={handleResizeEnd}
-          className="group absolute right-0 top-0 bottom-0 z-50 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-purple-400/30 active:bg-purple-500/40 dark:hover:bg-purple-600/30 dark:active:bg-purple-500/40"
+          className="group absolute right-0 top-0 bottom-0 z-50 w-1.5 cursor-col-resize touch-none transition-colors hover:bg-blue-500/25 active:bg-blue-600/35 dark:hover:bg-blue-400/25 dark:active:bg-blue-400/35"
         >
-          <div className="absolute right-0.5 top-1/2 h-8 w-0.5 -translate-y-1/2 rounded-full bg-gray-300 transition-colors group-hover:bg-purple-400 dark:bg-gray-600 dark:group-hover:bg-purple-500" />
+          <div className="absolute right-0.5 top-1/2 h-8 w-0.5 -translate-y-1/2 rounded-full bg-gray-300 transition-colors group-hover:bg-blue-600 dark:bg-gray-600 dark:group-hover:bg-blue-400" />
         </div>
       )}
 
@@ -186,7 +186,18 @@ export function PageRail({
               title={t('generation.backToHome')}
               className="-mx-1.5 -my-1 flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 transition-all duration-150 hover:bg-gray-100/80 active:scale-[0.97] dark:hover:bg-gray-800/60"
             >
-              <img src={brand.logoSrc} alt={brand.productName} className="h-6 w-auto" />
+              <img
+                src={brand.logoSrc}
+                alt={brand.productName}
+                className={brand.logoDarkSrc ? 'h-6 w-auto dark:hidden' : 'h-6 w-auto'}
+              />
+              {brand.logoDarkSrc ? (
+                <img
+                  src={brand.logoDarkSrc}
+                  alt={brand.productName}
+                  className="hidden h-6 w-auto dark:block"
+                />
+              ) : null}
             </button>
           )}
           <button

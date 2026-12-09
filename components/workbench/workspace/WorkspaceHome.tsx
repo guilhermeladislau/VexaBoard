@@ -107,12 +107,23 @@ export function WorkspaceHome({
                   </span>
                 </div>
               ) : (
-                <img
-                  src={brand.logoSrc}
-                  alt={brand.productName}
-                  data-testid="pro-workspace-hero-logo"
-                  className="ws-hero-logo ws-wordmark"
-                />
+                <>
+                  <img
+                    src={brand.logoSrc}
+                    alt={brand.productName}
+                    data-testid="pro-workspace-hero-logo"
+                    className={
+                      brand.logoDarkSrc ? 'ws-hero-logo dark:hidden' : 'ws-hero-logo ws-wordmark'
+                    }
+                  />
+                  {brand.logoDarkSrc ? (
+                    <img
+                      src={brand.logoDarkSrc}
+                      alt={brand.productName}
+                      className="ws-hero-logo hidden dark:block"
+                    />
+                  ) : null}
+                </>
               )}
             </div>
 

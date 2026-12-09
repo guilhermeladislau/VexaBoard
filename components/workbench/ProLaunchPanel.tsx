@@ -503,15 +503,12 @@ export function ProLaunchPanel({
           'relative',
           variant === 'workspace'
             ? // `ws-composer` (components/workbench/workspace-shell.css, loaded
-              // by WorkspaceShell) carries the whole treatment: the classic
-              // face's chrome — rounded-2xl, hairline border, translucent
-              // surface over a blur — with a layered shadow and a focused
-              // state that draws a violet thread and lifts the card 1px.
+              // by WorkspaceShell) carries the workspace composer surface.
               'ws-composer'
             : [
                 'rounded-2xl border backdrop-blur-xl transition-colors',
-                'bg-white/80 shadow-xl shadow-violet-500/[0.07] dark:bg-slate-900/80',
-                'border-violet-300/50 focus-within:border-violet-400/70 dark:border-violet-400/25',
+                'bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_28px_-12px_rgba(15,23,42,0.08)] dark:bg-slate-900/90',
+                'border-slate-200/80 focus-within:border-blue-600/45 dark:border-slate-700/70 dark:focus-within:border-blue-400/50',
               ],
         )}
         data-attach-dragging={drop.dragging ? 'true' : undefined}
@@ -687,9 +684,9 @@ function ProLaunchSend({
       disabled={!canSend && !heldReason}
       aria-disabled={heldReason ? true : undefined}
       className={cn(
-        'inline-flex size-8 items-center justify-center rounded-lg transition-all duration-200',
+        'inline-flex size-8 items-center justify-center rounded-lg transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.97]',
         canSend
-          ? 'bg-violet-600 text-white shadow-sm shadow-violet-600/25 hover:opacity-90'
+          ? 'bg-primary text-primary-foreground shadow-xs hover:bg-blue-800 dark:hover:bg-blue-400'
           : 'bg-muted text-muted-foreground/40',
       )}
     >

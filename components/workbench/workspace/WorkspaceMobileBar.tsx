@@ -66,12 +66,30 @@ export function WorkspaceMobileBar({
           }}
           className="ws-home inline-flex h-11 min-w-0 items-center px-1"
         >
-          <img
-            src={isHome ? brand.markSrc : brand.logoSrc}
-            alt=""
-            aria-hidden="true"
-            className={isHome ? 'size-[22px]' : 'ws-wordmark h-[22px] w-auto max-w-[128px]'}
-          />
+          {isHome ? (
+            <img src={brand.markSrc} alt="" aria-hidden="true" className="size-[22px]" />
+          ) : (
+            <>
+              <img
+                src={brand.logoSrc}
+                alt=""
+                aria-hidden="true"
+                className={
+                  brand.logoDarkSrc
+                    ? 'h-[22px] w-auto max-w-[128px] dark:hidden'
+                    : 'ws-wordmark h-[22px] w-auto max-w-[128px]'
+                }
+              />
+              {brand.logoDarkSrc ? (
+                <img
+                  src={brand.logoDarkSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="hidden h-[22px] w-auto max-w-[128px] dark:block"
+                />
+              ) : null}
+            </>
+          )}
         </a>
         <button
           type="button"

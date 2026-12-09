@@ -35,20 +35,20 @@ export type ComposerPillTone = 'neutral' | 'accent' | 'ref';
 const TONE: Record<ComposerPillTone, string> = {
   neutral: 'border-border bg-muted/50 text-foreground/85',
   accent: 'border-primary/30 bg-primary/[0.08] text-primary',
-  ref: 'border-violet-400/45 bg-violet-500/[0.08] text-violet-700 dark:border-violet-400/40 dark:text-violet-300',
+  ref: 'border-blue-500/35 bg-blue-500/[0.08] text-blue-700 dark:border-blue-400/40 dark:text-blue-300',
 };
 
 const REMOVE_TONE: Record<ComposerPillTone, string> = {
   neutral: 'hover:bg-foreground/10',
   accent: 'hover:bg-primary/15',
-  ref: 'hover:bg-violet-500/15',
+  ref: 'hover:bg-blue-500/15',
 };
 
 /** Wash behind the ordinal badge, per tone (only `ref` numbers its pills today). */
 const ORDINAL_TONE: Record<ComposerPillTone, string> = {
   neutral: 'bg-foreground/10',
   accent: 'bg-primary/15',
-  ref: 'bg-violet-500/18',
+  ref: 'bg-blue-500/18',
 };
 
 /** The row a composer's pills live in — one place for its gap and wrapping. */

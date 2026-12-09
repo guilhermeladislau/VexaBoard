@@ -653,7 +653,20 @@ function AboutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent data-testid="workspace-about" className="sm:max-w-[400px]">
         <div className="flex flex-col items-center gap-3 px-2 pb-1 pt-3 text-center">
-          <img src={brand.logoSrc} alt="" aria-hidden="true" className="h-9 w-auto" />
+          <img
+            src={brand.logoSrc}
+            alt=""
+            aria-hidden="true"
+            className={brand.logoDarkSrc ? 'h-9 w-auto dark:hidden' : 'h-9 w-auto'}
+          />
+          {brand.logoDarkSrc ? (
+            <img
+              src={brand.logoDarkSrc}
+              alt=""
+              aria-hidden="true"
+              className="hidden h-9 w-auto dark:block"
+            />
+          ) : null}
           <DialogTitle className="sr-only">{t('workspace.account.about')}</DialogTitle>
           <p className="text-sm text-muted-foreground">{t('home.slogan')}</p>
           <DialogDescription className="text-[13px] leading-relaxed text-foreground/80">

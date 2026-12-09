@@ -15,6 +15,8 @@ export interface BrandConfig {
   shortName: string;
   /** Horizontal logo asset under `public/`. */
   logoSrc: string;
+  /** Optional dark-theme horizontal logo asset under `public/`. */
+  logoDarkSrc?: string;
   /** Whether `logoSrc` already carries the product wordmark. */
   logoHasWordmark: boolean;
   /** Square brand mark under `public/` (favicon, workspace header). */
@@ -28,6 +30,7 @@ export const DEFAULT_BRAND: BrandConfig = {
   productName: 'VexaBoard',
   shortName: 'VexaBoard',
   logoSrc: '/vexaboard-logo-horizontal.png',
+  logoDarkSrc: '/vexaboard-logo-horizontal-dark.png',
   logoHasWordmark: true,
   markSrc: '/vexaboard-mark.png',
   themeColor: '#1d4ed8',

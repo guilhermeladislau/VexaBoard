@@ -37,10 +37,10 @@
 /* ── Tokens ──────────────────────────────────────────────────────────────
    Slate ramp + brand violet, matching the rest of the product. */
 .ws-root {
-  --ws-canvas-top: #f8fafc; /* slate-50  */
-  --ws-canvas-bottom: #f1f5f9; /* slate-100 */
-  --ws-rail: rgba(255, 255, 255, 0.72);
-  --ws-surface: rgba(255, 255, 255, 0.82);
+  --ws-canvas-top: #f8f9fb;
+  --ws-canvas-bottom: #f2f4f8;
+  --ws-rail: rgba(255, 255, 255, 0.86);
+  --ws-surface: rgba(255, 255, 255, 0.94);
 
   /* The ink ramp, re-cut. Every step used to sit within one slate shade of its
      neighbour, so the rail read as one grey band: the counts (slate-300) came
@@ -119,26 +119,22 @@
      translucent: a popover you can read the list through is not a popover. */
   --ws-raised: #ffffff;
 
-  --ws-accent: #7c3aed; /* violet-600, the product's accent */
-  --ws-accent-thread: rgba(124, 58, 237, 0.32);
-  --ws-accent-wash: rgba(124, 58, 237, 0.08);
+  --ws-accent: #1d4ed8;
+  --ws-accent-thread: rgba(29, 78, 216, 0.3);
+  --ws-accent-wash: rgba(29, 78, 216, 0.08);
 
-  --ws-live: #10b981; /* emerald-500, as v2 */
-  --ws-fail: #f43f5e; /* rose-500,   as v2 */
+  --ws-live: #10b981;
+  --ws-fail: #e11d48;
 
   --ws-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
-  /* Layered, not blurred. A contact shadow seats the card, then two wider and
-     softer casts carry it off the page. */
   --ws-lift:
     0 1px 1px rgba(15, 23, 42, 0.035), 0 3px 6px -2px rgba(15, 23, 42, 0.04),
-    0 10px 20px -8px rgba(15, 23, 42, 0.05), 0 26px 46px -22px rgba(15, 23, 42, 0.07);
-  /* Focus adds the violet thread the classic composer only hints at
-     (`focus-within:shadow-violet-500/[0.06]`), and commits to it. */
+    0 10px 20px -8px rgba(15, 23, 42, 0.05), 0 24px 44px -22px rgba(15, 23, 42, 0.065);
   --ws-lift-focus:
     0 0 0 1px var(--ws-accent-thread), 0 0 0 4px var(--ws-accent-wash),
-    0 2px 3px -1px rgba(15, 23, 42, 0.04), 0 8px 16px -4px rgba(15, 23, 42, 0.055),
-    0 22px 40px -14px rgba(15, 23, 42, 0.08), 0 40px 70px -34px rgba(124, 58, 237, 0.14);
+    0 2px 4px -1px rgba(15, 23, 42, 0.04), 0 8px 16px -4px rgba(15, 23, 42, 0.055),
+    0 22px 40px -14px rgba(15, 23, 42, 0.08);
   --ws-lift-sm:
     0 1px 1px rgba(15, 23, 42, 0.03), 0 2px 4px -1px rgba(15, 23, 42, 0.035),
     0 6px 12px -6px rgba(15, 23, 42, 0.045);
@@ -146,19 +142,17 @@
     0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 8px -2px rgba(15, 23, 42, 0.055),
     0 10px 18px -8px rgba(15, 23, 42, 0.06);
 
-  /* Grain. One inline SVG, tiled — no request, alpha baked in so it works over
-     any background. Tuned to be invisible on a bad panel. */
-  --ws-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.04'/%3E%3C/svg%3E");
+  --ws-grain: none;
 
   background: linear-gradient(180deg, var(--ws-canvas-top) 0%, var(--ws-canvas-bottom) 100%);
   color: var(--ws-ink);
 }
 
 .dark .ws-root {
-  --ws-canvas-top: #020617; /* slate-950 */
-  --ws-canvas-bottom: #0f172a; /* slate-900 */
-  --ws-rail: rgba(15, 23, 42, 0.62);
-  --ws-surface: rgba(15, 23, 42, 0.78);
+  --ws-canvas-top: #0b0f17;
+  --ws-canvas-bottom: #111827;
+  --ws-rail: rgba(15, 23, 42, 0.78);
+  --ws-surface: rgba(17, 24, 39, 0.88);
 
   /* Dark's ramp was already the better of the two — it cleared AA at every step
      that carries text — so it is lifted only at the top and the bottom, to keep
@@ -181,9 +175,9 @@
 
   --ws-raised: #1e293b; /* slate-800 — one step above the slate-900 canvas */
 
-  --ws-accent: #a78bfa; /* violet-400 reads on slate-950 */
-  --ws-accent-thread: rgba(167, 139, 250, 0.36);
-  --ws-accent-wash: rgba(167, 139, 250, 0.1);
+  --ws-accent: #60a5fa;
+  --ws-accent-thread: rgba(96, 165, 250, 0.34);
+  --ws-accent-wash: rgba(96, 165, 250, 0.1);
 
   --ws-lift:
     0 1px 1px rgba(0, 0, 0, 0.3), 0 4px 10px -3px rgba(0, 0, 0, 0.32),
@@ -191,11 +185,11 @@
   --ws-lift-focus:
     0 0 0 1px var(--ws-accent-thread), 0 0 0 4px var(--ws-accent-wash),
     0 2px 4px -1px rgba(0, 0, 0, 0.3), 0 10px 20px -5px rgba(0, 0, 0, 0.36),
-    0 26px 48px -16px rgba(0, 0, 0, 0.44), 0 44px 76px -36px rgba(167, 139, 250, 0.2);
+    0 26px 48px -16px rgba(0, 0, 0, 0.44);
   --ws-lift-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.34);
   --ws-lift-sm-hover: 0 2px 4px rgba(0, 0, 0, 0.34), 0 8px 16px -6px rgba(0, 0, 0, 0.4);
 
-  --ws-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.085'/%3E%3C/svg%3E");
+  --ws-grain: none;
 }
 
 /* ── Atmosphere ──────────────────────────────────────────────────────────
@@ -211,38 +205,27 @@
    centre: a light whose brightest point falls on empty space is a light
    pointing at nothing. */
 .ws-canvas {
-  background-image:
-    /* the pool behind hero + composer — violet-white, so the brand tints the
-       light rather than sitting in a swatch somewhere */
-    radial-gradient(58% 34% at 50% 43%, rgba(124, 58, 237, 0.062), rgba(124, 58, 237, 0) 72%),
-    /* a white core inside the pool, so the falloff is not one flat cone and
-       the composer sits in the brightest part of the canvas */
-    radial-gradient(40% 24% at 50% 47%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 74%),
-    var(--ws-grain);
-  background-repeat: no-repeat, no-repeat, repeat;
-  background-size:
-    100% 100dvh,
-    100% 100dvh,
-    160px 160px;
-  background-position:
-    top center,
-    top center,
-    top left;
+  background-image: radial-gradient(
+    48% 28% at 50% 45%,
+    rgba(255, 255, 255, 0.9),
+    rgba(255, 255, 255, 0) 74%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 100dvh;
+  background-position: top center;
 }
 
 .dark .ws-canvas {
-  background-image:
-    radial-gradient(62% 36% at 50% 43%, rgba(167, 139, 250, 0.075), rgba(167, 139, 250, 0) 70%),
-    radial-gradient(36% 22% at 50% 47%, rgba(226, 232, 240, 0.045), rgba(226, 232, 240, 0) 72%),
-    var(--ws-grain);
+  background-image: radial-gradient(
+    48% 28% at 50% 45%,
+    rgba(30, 41, 59, 0.35),
+    rgba(30, 41, 59, 0) 74%
+  );
 }
 
-/* The rail is the product's chrome material — translucent white over the
-   canvas gradient, blurred, hairline edge. Same glass as the home's floating
-   toolbars, given a full-height panel to be. */
 .ws-rail {
   background-color: var(--ws-rail);
-  background-image: var(--ws-grain);
+  background-image: none;
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: inset -1px 0 0 0 var(--ws-line-soft);
@@ -542,11 +525,11 @@
 }
 
 .ws-enter {
-  animation: ws-rise 620ms var(--ws-ease) both;
+  animation: ws-rise 240ms var(--ws-ease) both;
 }
 
 .ws-enter-rail {
-  animation: ws-fade 500ms var(--ws-ease) both;
+  animation: ws-fade 220ms var(--ws-ease) both;
 }
 
 /* Unfolded mid-drag (drag-to-collapse), the rail mounts without this class
@@ -615,16 +598,16 @@
 }
 
 .ws-d1 {
-  animation-delay: 40ms;
+  animation-delay: 20ms;
 }
 .ws-d2 {
-  animation-delay: 150ms;
+  animation-delay: 60ms;
 }
 .ws-d3 {
-  animation-delay: 260ms;
+  animation-delay: 100ms;
 }
 .ws-d4 {
-  animation-delay: 380ms;
+  animation-delay: 140ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -781,15 +764,15 @@
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  filter: drop-shadow(0 6px 14px rgba(124, 58, 237, 0.22))
-    drop-shadow(0 1px 2px rgba(15, 23, 42, 0.1));
+  filter: drop-shadow(0 4px 12px rgba(15, 23, 42, 0.12))
+    drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));
   user-select: none;
   -webkit-user-drag: none;
 }
 
 .dark .ws-hero-mark {
-  filter: drop-shadow(0 6px 18px rgba(167, 139, 250, 0.26))
-    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45))
+    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* ── Find, under the tabs ────────────────────────────────────────────────
@@ -1859,67 +1842,68 @@
 /* The canvas: three soft pools of the brand's light (violet behind the hero,
    lavender low right, a cool blue low left) over the slate base. */
 .ws-root .ws-canvas {
-  background-color: #f7f7fb;
-  background-image:
-    radial-gradient(900px 420px at 50% 18%, rgba(176, 160, 255, 0.16), transparent 70%),
-    radial-gradient(700px 500px at 92% 85%, rgba(214, 196, 255, 0.2), transparent 70%),
-    radial-gradient(600px 400px at 6% 70%, rgba(190, 215, 255, 0.16), transparent 70%);
+  background-color: #f8f9fb;
+  background-image: radial-gradient(
+    880px 420px at 50% 20%,
+    rgba(255, 255, 255, 0.9),
+    transparent 72%
+  );
   background-repeat: no-repeat;
   background-size: auto;
   background-attachment: local;
 }
 
 .dark .ws-root .ws-canvas {
-  background-color: #0b1020;
-  background-image:
-    radial-gradient(900px 420px at 50% 18%, rgba(139, 92, 246, 0.14), transparent 70%),
-    radial-gradient(700px 500px at 92% 85%, rgba(124, 58, 237, 0.1), transparent 70%),
-    radial-gradient(600px 400px at 6% 70%, rgba(59, 130, 246, 0.08), transparent 70%);
+  background-color: #0b0f17;
+  background-image: radial-gradient(
+    880px 420px at 50% 20%,
+    rgba(30, 41, 59, 0.38),
+    transparent 72%
+  );
 }
 
-/* The phone's bar (`WorkspaceMobileBar`) is the top of the same canvas, not a
-   strip of chrome above it: it takes the canvas base so the page runs up to it. */
+/* The phone's bar (`WorkspaceMobileBar`) is the top of the same canvas. */
 .ws-root .ws-mobile-bar {
-  background-color: #f7f7fb;
-  background-image:
-    radial-gradient(900px 420px at 50% 18%, rgba(176, 160, 255, 0.16), transparent 70%),
-    radial-gradient(700px 500px at 92% 85%, rgba(214, 196, 255, 0.2), transparent 70%),
-    radial-gradient(600px 400px at 6% 70%, rgba(190, 215, 255, 0.16), transparent 70%);
+  background-color: #f8f9fb;
+  background-image: radial-gradient(
+    880px 420px at 50% 20%,
+    rgba(255, 255, 255, 0.9),
+    transparent 72%
+  );
   background-repeat: no-repeat;
-  /* The canvas's own pools, laid out over the viewport, so the violet one behind
-     the hero carries on up through the bar instead of stopping under it. */
   background-size: 100vw 100dvh;
   background-position: top center;
 }
 
 .dark .ws-root .ws-mobile-bar {
-  background-color: #0b1020;
-  background-image:
-    radial-gradient(900px 420px at 50% 18%, rgba(139, 92, 246, 0.14), transparent 70%),
-    radial-gradient(700px 500px at 92% 85%, rgba(124, 58, 237, 0.1), transparent 70%),
-    radial-gradient(600px 400px at 6% 70%, rgba(59, 130, 246, 0.08), transparent 70%);
+  background-color: #0b0f17;
+  background-image: radial-gradient(
+    880px 420px at 50% 20%,
+    rgba(30, 41, 59, 0.38),
+    transparent 72%
+  );
 }
 
 /* ── Rail ── */
 .ws-root .ws-rail {
-  background-color: rgba(250, 250, 253, 0.94);
+  background-color: rgba(255, 255, 255, 0.88);
   background-image: none;
-  box-shadow: inset -1px 0 0 0 rgba(15, 23, 42, 0.07);
+  box-shadow: inset -1px 0 0 0 rgba(15, 23, 42, 0.08);
 }
 
 .dark .ws-root .ws-rail {
-  background-color: rgba(15, 23, 42, 0.86);
-  box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.07);
+  background-color: rgba(15, 23, 42, 0.84);
+  box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.08);
 }
 
 .ws-root .ws-new {
-  background-color: #fff;
-  border-color: rgba(15, 23, 42, 0.09);
+  background-color: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
   color: var(--ws-ink);
 }
 
 .ws-root .ws-new:hover {
-  border-color: rgba(124, 58, 237, 0.3);
+  border-color: rgba(15, 23, 42, 0.22);
   transform: none;
 }
 
@@ -1948,13 +1932,10 @@
 }
 
 .ws-nav-item:hover {
-  background: rgba(124, 58, 237, 0.06);
+  background: var(--ws-tint);
   color: var(--ws-ink);
 }
 
-/* In the phone sheet "new chat" is an action, not a place: drawn as one of the
-   nav rows rather than as the raised button the desktop rail lifts above its
-   list, so the sheet has exactly one marked row — the page you are on. */
 .ws-rail[data-variant='drawer'] .ws-new {
   background: transparent;
   border-color: transparent;
@@ -1962,7 +1943,7 @@
 }
 
 .ws-rail[data-variant='drawer'] .ws-new:hover {
-  background: rgba(167, 139, 250, 0.08);
+  background: var(--ws-tint);
   transform: none;
   box-shadow: none;
 }
@@ -1997,7 +1978,7 @@
 }
 
 .dark .ws-nav-item:hover {
-  background: rgba(167, 139, 250, 0.08);
+  background: var(--ws-tint);
 }
 
 .dark .ws-nav-item[aria-current='page'] {
@@ -2045,12 +2026,12 @@
 
 .ws-avatar {
   overflow: visible;
-  color: #fff;
-  background: linear-gradient(135deg, #c4b5fd, #8b5cf6);
+  color: #ffffff;
+  background: #1d4ed8;
 }
 
 .ws-avatar img {
-  background: #f1f0f7;
+  background: #f1f5f9;
 }
 
 .ws-avatar-badge {
@@ -2081,12 +2062,12 @@
 
 .ws-account:hover,
 .ws-account[data-state='open'] {
-  background: rgba(124, 58, 237, 0.07);
+  background: var(--ws-tint);
 }
 
 .dark .ws-account:hover,
 .dark .ws-account[data-state='open'] {
-  background: rgba(167, 139, 250, 0.1);
+  background: var(--ws-tint);
 }
 
 .ws-account:focus-visible,
@@ -2120,7 +2101,7 @@
 }
 
 .ws-account-mini[data-state='open'] {
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+  box-shadow: 0 0 0 3px var(--ws-accent-wash);
 }
 
 .ws-account-signin {
@@ -2133,15 +2114,15 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 10px;
-  background: #7c3aed;
-  color: #fff;
+  background: #1d4ed8;
+  color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;
-  box-shadow: 0 4px 12px -4px rgba(124, 58, 237, 0.6);
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.2);
 }
 
 .ws-account-signin:hover {
-  background: #6d28d9;
+  background: #1e40af;
 }
 
 .ws-account-more {
@@ -2329,12 +2310,12 @@
 }
 
 .ws-account-summary {
-  background: linear-gradient(135deg, #f6f3ff, #eef4ff);
+  background: #f1f5f9;
   color: rgb(15 23 42);
 }
 
 .dark .ws-account-summary {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(59, 130, 246, 0.1));
+  background: rgba(255, 255, 255, 0.05);
   color: rgb(241 245 249);
 }
 
@@ -2342,7 +2323,7 @@
   display: flex;
   padding: 2px;
   border-radius: 8px;
-  background: #f0eff5;
+  background: #f1f5f9;
 }
 
 .dark .ws-mini-seg {
@@ -2364,18 +2345,18 @@
 }
 
 .ws-mini-seg-on {
-  background: #fff;
-  color: #7c3aed;
-  box-shadow: 0 1px 2px rgba(25, 25, 60, 0.08);
+  background: #ffffff;
+  color: var(--ws-accent);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .dark .ws-mini-seg-btn:hover {
-  color: #fff;
+  color: #ffffff;
 }
 
 .dark .ws-mini-seg-on {
   background: rgba(255, 255, 255, 0.12);
-  color: #c4b5fd;
+  color: var(--ws-accent);
 }
 
 .ws-mini-seg-on svg,
@@ -2437,7 +2418,7 @@
 }
 
 .ws-page-btn:hover:not(:disabled) {
-  border-color: rgba(124, 58, 237, 0.3);
+  border-color: rgba(15, 23, 42, 0.22);
   color: var(--ws-ink);
 }
 
@@ -2529,18 +2510,18 @@
 .ws-course-card:hover:not([aria-disabled='true']) .ws-course-card-thumb {
   transform: translateY(-2px);
   box-shadow:
-    0 6px 24px -8px rgba(60, 50, 140, 0.14),
-    0 2px 6px rgba(25, 25, 60, 0.05);
+    0 6px 24px -8px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 .ws-course-card-blank {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, #f3f0ff, #eef4ff);
+  background: #f1f5f9;
 }
 
 .dark .ws-course-card-blank {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(59, 130, 246, 0.08));
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .ws-course-card-status {
@@ -2611,7 +2592,7 @@
 }
 
 .ws-head-icon:hover:not(:disabled) {
-  background: rgba(124, 58, 237, 0.08);
+  background: var(--ws-tint);
   color: var(--ws-ink);
 }
 
@@ -2656,12 +2637,12 @@
 }
 
 .ws-head-chat:hover {
-  background: rgba(124, 58, 237, 0.08);
+  background: var(--ws-accent-wash);
   border-color: var(--ws-accent);
 }
 
 .dark .ws-head-chat:hover {
-  background: rgba(167, 139, 250, 0.12);
+  background: var(--ws-accent-wash);
 }
 
 .ws-head-chat:focus-visible {
@@ -2671,11 +2652,11 @@
 
 /* ── Full-screen classroom ── */
 .ws-root .ws-classroom-fullscreen {
-  background: linear-gradient(180deg, #f7f7fb, #f3f2f9);
+  background: linear-gradient(180deg, #f8f9fb, #f2f4f8);
 }
 
 .dark .ws-root .ws-classroom-fullscreen {
-  background: linear-gradient(180deg, #0b1020, #0f172a);
+  background: linear-gradient(180deg, #0b0f17, #111827);
 }
 
 /* ── Home ── */
@@ -2687,14 +2668,14 @@
   padding: 0 11px;
   border-radius: 9999px;
   border: 1px solid var(--ws-line);
-  background: #fff;
+  background: #ffffff;
   font-size: 12.5px;
   color: var(--ws-ink-soft);
   transition: border-color 160ms var(--ws-ease);
 }
 
 .ws-gh-pill:hover {
-  border-color: rgba(124, 58, 237, 0.3);
+  border-color: rgba(15, 23, 42, 0.24);
   color: var(--ws-ink);
 }
 
@@ -2710,29 +2691,26 @@
 }
 
 .ws-root .ws-composer {
-  border-color: #ddd6ff;
-  border-radius: 20px;
-  background-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.11);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.94);
   box-shadow:
-    0 10px 40px -14px rgba(108, 92, 231, 0.3),
-    0 1px 2px rgba(0, 0, 0, 0.03);
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 28px -12px rgba(15, 23, 42, 0.08);
 }
 
 .ws-root .ws-composer:hover {
-  border-color: #cfc5ff;
+  border-color: rgba(15, 23, 42, 0.18);
 }
 
 .dark .ws-root .ws-composer {
-  border-color: rgba(167, 139, 250, 0.28);
-  background-color: rgba(15, 23, 42, 0.82);
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(17, 24, 39, 0.88);
   box-shadow:
-    0 10px 40px -14px rgba(139, 92, 246, 0.35),
-    0 1px 2px rgba(0, 0, 0, 0.3);
+    0 1px 2px rgba(0, 0, 0, 0.32),
+    0 12px 32px -12px rgba(0, 0, 0, 0.45);
 }
 
-/* The horizontal logo is drawn for light grounds: its "Open" is a dark ink
-   that disappears on the dark canvas. Inverting and turning the hue half way
-   round keeps the violet violet and lifts the ink to a light lavender. */
 .dark .ws-root .ws-wordmark {
   filter: invert(1) hue-rotate(180deg) brightness(1.08);
 }
@@ -2944,10 +2922,10 @@
   height: 28px;
   padding: 0 12px;
   border-radius: 8px;
-  background: #7c3aed;
+  background: #1d4ed8;
   font-size: 12.5px;
   font-weight: 500;
-  color: #fff;
+  color: #ffffff;
 }
 
 .ws-pane-hint-ok:hover {
@@ -2979,8 +2957,8 @@
 .ws-page-btn-primary,
 .dark .ws-page-btn-primary {
   border-color: transparent;
-  background: #7c3aed;
-  color: #fff;
+  background: #1d4ed8;
+  color: #ffffff;
 }
 
 .ws-page-btn-primary:hover:not(:disabled) {

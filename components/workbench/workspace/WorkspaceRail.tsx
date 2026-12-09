@@ -530,8 +530,19 @@ export function WorkspaceRail({
             src={brand.logoSrc}
             alt=""
             aria-hidden="true"
-            className="ws-wordmark h-[22px] w-auto max-w-[128px] shrink-0"
+            className={cn(
+              'h-[22px] w-auto max-w-[128px] shrink-0',
+              brand.logoDarkSrc ? 'dark:hidden' : 'ws-wordmark',
+            )}
           />
+          {brand.logoDarkSrc ? (
+            <img
+              src={brand.logoDarkSrc}
+              alt=""
+              aria-hidden="true"
+              className="hidden h-[22px] w-auto max-w-[128px] shrink-0 dark:block"
+            />
+          ) : null}
         </HomeLink>
         {/* THE rail's header, and therefore where the rail folds — the same
             button, in the same place, that the conversation and the classroom

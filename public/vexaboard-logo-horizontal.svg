@@ -1,24 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 148" width="680" height="148" fill="none">
-  <defs>
-    <linearGradient id="vbh-bg" x1="12" y1="8" x2="124" y2="140" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="52%" stop-color="#1e3a8a"/>
-      <stop offset="100%" stop-color="#1d4ed8"/>
-    </linearGradient>
-    <linearGradient id="vbh-teal" x1="72" y1="36" x2="108" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2dd4bf"/>
-      <stop offset="100%" stop-color="#0d9488"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 148" width="640" height="148" fill="none">
   <g transform="translate(8 14)">
-    <rect x="0" y="0" width="120" height="120" rx="28" fill="url(#vbh-bg)"/>
-    <rect x="10" y="10" width="100" height="100" rx="20" stroke="#93c5fd" stroke-opacity="0.24" stroke-width="2"/>
-    <path d="M28 34C27 31 29 28 32 28H46C48 28 50 29 51 31L66 71L58 95C57 98 53 98 52 95L28 34Z" fill="#ffffff"/>
-    <path d="M92 34C93 31 91 28 88 28H74C72 28 70 29 69 31L54 71L62 95C63 98 67 98 68 95L92 34Z" fill="url(#vbh-teal)"/>
-    <path d="M53 91L60 72L67 91L63 98C61.5 100 58.5 100 57 98L53 91Z" fill="#f8fafc"/>
-    <circle cx="91" cy="87" r="6" fill="#38bdf8"/>
+    <rect x="0" y="0" width="120" height="120" rx="28" fill="#1d4ed8"/>
+    <path d="M29 28H43.5L60 63.5L76.5 28H91L66.5 78H53.5L29 28Z" fill="#ffffff"/>
+    <rect x="33" y="85" width="54" height="9.5" rx="4.75" fill="#ffffff"/>
   </g>
-  <text x="152" y="96" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="76" font-weight="800" letter-spacing="-2.4">
-    <tspan fill="#2563eb">Vexa</tspan><tspan fill="#0d9488">Board</tspan>
-  </text>
+  <text x="154" y="99" fill="#0f172a" font-family="'Inter Variable', Inter, 'Noto Sans', system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" letter-spacing="-2.4">VexaBoard</text>
 </svg>

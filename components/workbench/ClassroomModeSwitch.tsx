@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils/cn';
 // Tailwind rather than the workspace stylesheet: the standalone classroom page
 // renders this too, and that route does not load `workspace-shell.css`.
 const BUTTON =
-  'inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/40 disabled:pointer-events-none disabled:opacity-40 dark:text-slate-400 dark:hover:text-slate-100';
+  'inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/35 disabled:pointer-events-none disabled:opacity-40 dark:text-slate-400 dark:hover:text-slate-100';
 const SELECTED =
   'bg-slate-900 text-white shadow-sm hover:text-white dark:bg-slate-100 dark:text-slate-900 dark:hover:text-slate-900';
 

@@ -213,7 +213,7 @@ export function HeaderControls({
             className={cn(
               'inline-flex shrink-0 items-center justify-center rounded-lg border shadow-sm transition-colors',
               'bg-white/80 dark:bg-gray-800/70 border-gray-200/70 dark:border-gray-700/60',
-              'text-violet-600 dark:text-violet-300 hover:border-violet-300 dark:hover:border-violet-500/50',
+              'text-blue-700 dark:text-blue-300 hover:border-blue-400 dark:hover:border-blue-400/60',
               compact ? 'size-8' : 'size-9',
             )}
           >
@@ -476,7 +476,7 @@ export function HeaderControls({
                 className={cn(
                   'cursor-pointer gap-2',
                   theme === 'light' &&
-                    'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                    'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
                 )}
               >
                 <Sun className="w-4 h-4" />
@@ -487,7 +487,7 @@ export function HeaderControls({
                 className={cn(
                   'cursor-pointer gap-2',
                   theme === 'dark' &&
-                    'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                    'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
                 )}
               >
                 <Moon className="w-4 h-4" />
@@ -498,7 +498,7 @@ export function HeaderControls({
                 className={cn(
                   'cursor-pointer gap-2',
                   theme === 'system' &&
-                    'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                    'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
                 )}
               >
                 <Monitor className="w-4 h-4" />
@@ -510,10 +510,10 @@ export function HeaderControls({
           {/* Settings */}
           <button
             onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-full text-gray-400 dark:text-gray-500 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-gray-200 hover:shadow-sm transition-all group"
+            className="p-2 rounded-full text-gray-400 dark:text-gray-500 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-gray-200 hover:shadow-sm transition-colors"
             aria-label={t('settings.title')}
           >
-            <Settings className="w-4 h-4 group-hover:rotate-90 transition-transform duration-500" />
+            <Settings className="w-4 h-4" />
           </button>
         </div>
       ) : null}
@@ -534,8 +534,8 @@ export function HeaderControls({
           aria-label={t('stage.makeOwnCourse')}
           className={cn(
             'inline-flex shrink-0 items-center gap-1.5 rounded-lg border text-[13px] font-medium transition-colors',
-            'border-violet-300/70 dark:border-violet-500/40 text-violet-600 dark:text-violet-300',
-            'hover:bg-violet-50 dark:hover:bg-violet-500/10 hover:border-violet-400 dark:hover:border-violet-400/70',
+            'border-blue-300/70 dark:border-blue-500/40 text-blue-700 dark:text-blue-300',
+            'hover:bg-blue-50 dark:hover:bg-blue-500/10 hover:border-blue-400 dark:hover:border-blue-400/70',
             compact ? 'h-8 px-2 sm:px-2.5' : 'h-9 px-2 sm:px-3',
           )}
         >
@@ -552,11 +552,11 @@ export function HeaderControls({
             'bg-white/60 dark:bg-gray-800/60 backdrop-blur-md',
             compact ? 'h-8 px-2.5' : 'h-9 px-3',
             editChecked
-              ? 'border-violet-500/60 dark:border-violet-400/60'
+              ? 'border-blue-600/60 dark:border-blue-400/60'
               : 'border-gray-100/50 dark:border-gray-700/50',
             editDisabled
               ? 'opacity-60 cursor-not-allowed'
-              : 'cursor-pointer hover:border-violet-400/60 dark:hover:border-violet-500/50',
+              : 'cursor-pointer hover:border-blue-400/60 dark:hover:border-blue-500/50',
           )}
           // When disabled (e.g. the course-complete placeholder), explain why
           // on hover and point the user to a real scene instead of a bare
@@ -573,7 +573,7 @@ export function HeaderControls({
             className={cn(
               'text-[11px] font-bold uppercase tracking-[0.14em] tabular-nums select-none transition-colors duration-200',
               editChecked
-                ? 'text-violet-600 dark:text-violet-300'
+                ? 'text-blue-700 dark:text-blue-300'
                 : 'text-gray-500 dark:text-gray-400',
             )}
           >
@@ -584,7 +584,7 @@ export function HeaderControls({
             onCheckedChange={onToggleEditMode}
             disabled={editDisabled}
             aria-label={editChecked ? t('stage.doneEditing') : t('stage.editCourse')}
-            className="data-[state=checked]:bg-violet-600 dark:data-[state=checked]:bg-violet-500"
+            className="data-[state=checked]:bg-blue-700 dark:data-[state=checked]:bg-blue-500"
           />
         </label>
       )}

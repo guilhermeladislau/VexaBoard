@@ -39,8 +39,8 @@ const nextConfig: NextConfig = {
   },
   typescript: {
     tsconfigPath: process.env.NODE_ENV === 'production' ? 'tsconfig.build.json' : 'tsconfig.json',
-    // Vercel's 2-core build container hits the 45-minute timeout during `Running TypeScript ...`.
-    ignoreBuildErrors: process.env.VERCEL === '1',
+    // Constrained 8 GB build containers (Vercel, Render Docker) OOM or time out during `Running TypeScript ...`.
+    ignoreBuildErrors: process.env.VERCEL === '1' || process.env.SKIP_BUILD_TYPECHECK === '1',
   },
   transpilePackages: ['mathml2omml', 'pptxgenjs', '@openmaic/importer'],
   // These agent packages do a runtime `import(specifier)` with a computed

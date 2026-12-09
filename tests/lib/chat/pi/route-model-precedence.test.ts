@@ -100,7 +100,7 @@ describe('POST /api/chat/pi — classroom model precedence', () => {
   });
 
   it('rejects retired route headers before invoking the classroom model', async () => {
-    const { middleware } = await import('@/middleware');
+    const { proxy: middleware } = await import('@/proxy');
     vi.stubEnv('ACCESS_CODE', '');
     try {
       const response = await middleware(

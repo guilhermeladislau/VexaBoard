@@ -14,7 +14,7 @@
 import { setDeploymentConfigForTests } from '@/lib/server/model-config/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { middleware } from '@/middleware';
+import { proxy as middleware } from '@/proxy';
 
 import { POST as generateImagePOST } from '@/app/api/generate/image/route';
 import { POST as generateVideoPOST } from '@/app/api/generate/video/route';

@@ -27,7 +27,7 @@ function next(request: NextRequest, identity: NavigationIdentity | undefined): N
   return response;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // This machine-only route verifies its own signed gateway request in Node.

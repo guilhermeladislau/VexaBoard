@@ -54,7 +54,7 @@ describe('openmaic.yml examples', () => {
     .readdirSync(DOCS)
     .filter((name) => name.endsWith('.mdx'))
     .flatMap((name) => openmaicBlocks(path.join(DOCS, name), { titled: true }));
-  const readmes = ['README.md', 'README-zh.md'].flatMap((name) =>
+  const readmes = ['README.md', 'docs/extras/README-zh.md'].flatMap((name) =>
     openmaicBlocks(path.join(ROOT, name), { titled: false }),
   );
 

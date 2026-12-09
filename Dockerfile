@@ -85,7 +85,7 @@ COPY . .
 # memory, so it does not by itself prevent a host- or VM-level OOM.
 RUN NODE_OPTIONS=--max-old-space-size=1024 pnpm run build:packages
 
-RUN SKIP_BUILD_TYPECHECK=1 NODE_OPTIONS=--max-old-space-size=3072 pnpm build
+RUN NEXT_TELEMETRY_DISABLED=1 SKIP_BUILD_TYPECHECK=1 NEXT_BUILD_CPUS=1 RAYON_NUM_THREADS=2 NODE_OPTIONS=--max-old-space-size=2048 pnpm build
 
 # ---- Stage 4: Runner ----
 FROM node:22-alpine AS runner

@@ -83,6 +83,7 @@ import {
 } from '@/lib/server/model-config/runtime';
 import { LLM_STAGES, type LlmStage } from '@/lib/server/model-routes';
 import { getParallelSceneConcurrency } from '@/lib/server/provider-config';
+import { resolveStageModelOverride } from '@/lib/server/model-config/llm';
 import { resolveModel, type ResolvedModel } from '@/lib/server/resolve-model';
 import { storeGeneratedAsset } from '@/lib/server/store-generated-asset';
 import { DEFAULT_WEB_SEARCH_PROVIDER_ID } from '@/lib/web-search/constants';
@@ -91,6 +92,7 @@ import { resolveWebSearchConnection } from '@/lib/server/web-search-config';
 import { STEP_DEADLINES_MS } from './deadline';
 import { ownerAssetExists } from './media';
 import type { RunNarrationTarget } from './narration-voice';
+import type { RunModelOverride } from './types';
 
 export interface NarrateClipInput {
   target: RunNarrationTarget;
@@ -184,28 +186,28 @@ export interface RunStepServices {
   /** Research the requirement; null when the webSearch slot resolves to nothing. */
   research(
     ownerId: string,
-    input: { query: string; pdfText?: string },
+    input: { query: string; pdfText?: string; modelOverride?: RunModelOverride },
     ctx: StepContext,
   ): Promise<ResearchResult | null>;
   outline(
     ownerId: string,
-    input: Omit<OutlineInput, 'model'>,
+    input: Omit<OutlineInput, 'model'> & { modelOverride?: RunModelOverride },
     ctx: StepContext<OutlineEvent>,
   ): Promise<OutlineResult>;
   agentProfiles(
     ownerId: string,
-    input: Omit<AgentProfilesInput, 'model'>,
+    input: Omit<AgentProfilesInput, 'model'> & { modelOverride?: RunModelOverride },
     ctx: StepContext,
   ): Promise<GeneratedAgentProfile[]>;
   presetAgents(ownerId: string, agentIds: readonly string[]): Promise<AgentConfig[]>;
   sceneContent(
     ownerId: string,
-    input: Omit<SceneContentInput, 'model'>,
+    input: Omit<SceneContentInput, 'model'> & { modelOverride?: RunModelOverride },
     ctx: StepContext,
   ): Promise<SceneContentResult>;
   sceneActions(
     ownerId: string,
-    input: Omit<SceneActionsInput, 'model'>,
+    input: Omit<SceneActionsInput, 'model'> & { modelOverride?: RunModelOverride },
     ctx: StepContext,
   ): Promise<SceneActionsResult>;
   /** The tts slot when it narrates on the server; null when it is off or browser speech. */
@@ -246,8 +248,16 @@ function narrationMimeType(format: string): string | undefined {
 }
 
 /** The model of `stage` for the owner the run works for now (a claim may have moved it). */
-async function stageModel(ownerId: string, stage: LlmStage): Promise<ResolvedModel> {
-  return resolveModel({ stage, workspaceId: await backgroundWorkspaceId(ownerId) });
+async function stageModel(
+  ownerId: string,
+  stage: LlmStage,
+  override?: RunModelOverride,
+): Promise<ResolvedModel> {
+  const workspaceId = await backgroundWorkspaceId(ownerId);
+  if (override) {
+    return resolveStageModelOverride({ stage, workspaceId, model: override });
+  }
+  return resolveModel({ stage, workspaceId });
 }
 
 /**
@@ -469,7 +479,11 @@ export const defaultRunStepServices: RunStepServices = {
     );
     let rewriteModel: ResolvedModel | undefined;
     try {
-      rewriteModel = await stageModel(ownerId, 'web-search-query-rewrite');
+      rewriteModel = await stageModel(
+        ownerId,
+        'web-search-query-rewrite',
+        input.modelOverride,
+      );
     } catch (error) {
       ctx.log.warn(
         'Search query rewrite model unavailable, falling back to raw requirement:',
@@ -479,9 +493,9 @@ export const defaultRunStepServices: RunStepServices = {
     return research({ ...input, config, rewriteModel }, ctx);
   },
 
-  async outline(ownerId, input, ctx) {
+  async outline(ownerId, { modelOverride, ...input }, ctx) {
     return generateOutlines(
-      { ...input, model: await stageModel(ownerId, 'scene-outlines-stream') },
+      { ...input, model: await stageModel(ownerId, 'scene-outlines-stream', modelOverride) },
       {
         ...ctx,
         workspaceId: await backgroundWorkspaceId(ownerId),
@@ -490,16 +504,16 @@ export const defaultRunStepServices: RunStepServices = {
     );
   },
 
-  async agentProfiles(ownerId, input, ctx) {
+  async agentProfiles(ownerId, { modelOverride, ...input }, ctx) {
     return generateAgentProfiles(
-      { ...input, model: await stageModel(ownerId, 'agent-profiles') },
+      { ...input, model: await stageModel(ownerId, 'agent-profiles', modelOverride) },
       ctx,
     );
   },
 
   presetAgents: resolveAgentsForOwner,
 
-  async sceneContent(ownerId, input, ctx) {
+  async sceneContent(ownerId, { modelOverride, ...input }, ctx) {
     // A type with a content slot of its own resolves through it; any other
     // (a type no content path supports) through plain course.content, so it
     // reaches the content step's own refusal.
@@ -513,15 +527,15 @@ export const defaultRunStepServices: RunStepServices = {
         ...(input.imageMapping
           ? { imageMapping: await storedImageMapping(ownerId, input.outline, input.imageMapping) }
           : {}),
-        model: await stageModel(ownerId, stage),
+        model: await stageModel(ownerId, stage, modelOverride),
       },
       { ...ctx, resolveVisionImages: ownerVisionImages(ownerId, ctx.log) },
     );
   },
 
-  async sceneActions(ownerId, input, ctx) {
+  async sceneActions(ownerId, { modelOverride, ...input }, ctx) {
     return generateSceneActions(
-      { ...input, model: await stageModel(ownerId, 'scene-actions') },
+      { ...input, model: await stageModel(ownerId, 'scene-actions', modelOverride) },
       ctx,
     );
   },

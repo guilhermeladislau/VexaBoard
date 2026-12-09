@@ -80,6 +80,13 @@ import {
   removeCourseRef,
   type CourseRef,
 } from '@/lib/workbench/course-refs';
+import { ModelPicker } from '@/components/settings/model-picker';
+import { useLLMPickerGroups } from '@/components/settings/use-llm-picker-groups';
+import { useModelSettingsView } from '@/lib/model-settings/use-model-settings';
+import { findSlot } from '@/lib/model-settings/client';
+import { effectiveTarget } from '@/lib/model-settings/capabilities';
+import { providerLabel } from '@/lib/model-settings/edit';
+import type { RunModelOverride } from '@/lib/server/generation/run/types';
 
 export type { PromptSeed } from '@/lib/workbench/prompt-seed';
 
@@ -148,6 +155,17 @@ export function ProLaunchPanel({
   const [mentionDismissed, setMentionDismissed] = useState<string | null>(null);
   const inputRef = useRef<ComposerInputHandle | null>(null);
   const [speechActive, setSpeechActive] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<RunModelOverride | null>(null);
+  const modelView = useModelSettingsView();
+  const agentSlot = modelView ? findSlot(modelView, 'agent') : undefined;
+  const defaultTarget = effectiveTarget(modelView, 'agent') ?? effectiveTarget(modelView, 'llm');
+  const activeProviderId = selectedModel?.providerId ?? defaultTarget?.providerId ?? '';
+  const activeModelId = selectedModel?.modelId ?? defaultTarget?.modelId ?? '';
+  const llmPickerGroups = useLLMPickerGroups(modelView);
+  const currentProviderName =
+    modelView && activeProviderId ? providerLabel(modelView, activeProviderId) : activeProviderId;
+  const showModelPicker =
+    !!modelView && !agentSlot?.locked && llmPickerGroups.some((group) => group.models.length > 0);
   const handleTranscription = useCallback((text: string) => {
     inputRef.current?.insertTranscription(text);
   }, []);
@@ -473,6 +491,7 @@ export function ProLaunchPanel({
         prompt: text,
         ...(materials.materials.length ? { materials: materials.materials } : {}),
         ...(courseRefs.length ? { courseRefs } : {}),
+        ...(selectedModel ? { model: selectedModel } : {}),
       });
       // A create that was overtaken (the composer was reset meanwhile) or whose
       // composer left still made a conversation: hand it to the host, which
@@ -635,6 +654,25 @@ export function ProLaunchPanel({
             label={t('workspace.composer.loadSkill')}
             onClick={openSkillMenu}
           />
+          {showModelPicker ? (
+            <ModelPicker
+              groups={llmPickerGroups}
+              value={
+                activeProviderId && activeModelId
+                  ? { providerId: activeProviderId, modelId: activeModelId }
+                  : null
+              }
+              onSelect={(pid, mid) => setSelectedModel({ providerId: pid, modelId: mid })}
+              placeholder={t('toolbar.pickModel')}
+              ariaLabel={
+                activeProviderId && activeModelId
+                  ? `${currentProviderName} / ${activeModelId}`
+                  : t('toolbar.pickModel')
+              }
+              className="h-8 w-auto max-w-[220px] gap-1.5 rounded-full px-2.5 text-xs"
+              t={t}
+            />
+          ) : null}
           <div className="flex-1" />
           <VoiceButton
             key={focusSignal}

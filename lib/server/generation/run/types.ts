@@ -12,6 +12,7 @@ import type { AgentInfo } from '@openmaic/generation';
 
 import type { AgentConfig } from '@/lib/orchestration/registry/types';
 import type { SceneOutline } from '@/lib/types/generation';
+import type { ThinkingConfig } from '@/lib/types/provider';
 import type { GeneratedAgentConfig } from '@/lib/types/stage';
 
 /**
@@ -72,9 +73,17 @@ export type GenerationRunAgents =
    */
   | { mode: 'preset'; agentIds: string[] };
 
+/** Per-run language model override chosen in the composer for a single lesson. */
+export interface RunModelOverride {
+  providerId: string;
+  modelId: string;
+  thinking?: ThinkingConfig;
+}
+
 /**
- * What a run generates from. No keys and no models: every model and provider
- * resolves through the owner's capability slots.
+ * What a run generates from. By default every model and provider resolves
+ * through the owner's capability slots; `model` optionally overrides the
+ * language model for this run only.
  */
 export interface GenerationRunInput {
   requirement: string;
@@ -98,6 +107,8 @@ export interface GenerationRunInput {
    * preference, not a model); the provider's default voice otherwise.
    */
   voice?: { providerId: string; voiceId: string; speed?: number };
+  /** Optional per-lesson language model override selected at generation time. */
+  modelOverride?: RunModelOverride;
   /** Accepted for older clients; successful uploads are retained regardless. */
   releaseMaterials?: boolean;
 }

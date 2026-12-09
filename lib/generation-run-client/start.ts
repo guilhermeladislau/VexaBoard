@@ -71,6 +71,7 @@ export async function startClassicRun(input: {
   interactive: boolean;
   taskEngine: boolean;
   capabilities: ModelCapabilities;
+  modelOverride?: StartRunInput['modelOverride'];
 }): Promise<RunSnapshot> {
   const agents = await selectedRunAgents();
   const materialIds = [...input.materialIds];
@@ -94,6 +95,7 @@ export async function startClassicRun(input: {
     agents,
     ...(learnerProfile ? { learnerProfile } : {}),
     ...(voice ? { voice } : {}),
+    ...(input.modelOverride ? { modelOverride: input.modelOverride } : {}),
     // The learner who asked to always review outlines confirms each one; any
     // other run confirms its own outline on the server after a short pause
     // (unless the learner opens the review in it), whether or not a page is

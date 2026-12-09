@@ -25,6 +25,12 @@ import { ownerRetiredResponse, ownerWriteErrorResponse } from '@/lib/persistence
 import { buildRequestOrigin, isValidClassroomId } from '@/lib/server/classroom-storage';
 import { decodeCourseRefs } from '@/lib/workbench/course-refs';
 
+import { parseRunModelOverride } from '@/lib/server/generation/run/input';
+import { saveSessionModelOverride } from '@/lib/server/agent-runtime/session-model-override';
+import { savedProviderTarget } from '@/lib/server/model-config/runtime';
+import { SlotResolutionError } from '@/lib/server/model-config/resolve-slot';
+import type { RunModelOverride } from '@/lib/server/generation/run/types';
+
 export const runtime = 'nodejs';
 
 interface CreateSessionBody {
@@ -39,6 +45,8 @@ interface CreateSessionBody {
   courseRefs?: unknown;
   /** The interface language the conversation starts in; an unsupported value is ignored. */
   locale?: unknown;
+  /** Optional per-session language model override chosen in the composer. */
+  model?: unknown;
 }
 
 export async function POST(req: NextRequest) {
@@ -98,6 +106,15 @@ export async function POST(req: NextRequest) {
     return apiError('INVALID_REQUEST', 400, decodedCourseRefs.error);
   }
 
+  let modelOverride: RunModelOverride | undefined;
+  if (body.model !== undefined) {
+    const parsedModel = parseRunModelOverride(body.model);
+    if (!parsedModel.ok) {
+      return apiError('INVALID_REQUEST', 400, parsedModel.message);
+    }
+    modelOverride = parsedModel.value;
+  }
+
   return withRequestOwner(req, async ({ ownerId }, responseHeaders) => {
     await assertWorkspaceModelsAuthorized(ownerId, [
       'agent',
@@ -108,6 +125,23 @@ export async function POST(req: NextRequest) {
       'asr',
       'webSearch',
     ]);
+    if (modelOverride) {
+      try {
+        await savedProviderTarget(
+          `${modelOverride.providerId}:${modelOverride.modelId}`,
+          'chat',
+          ownerId,
+        );
+      } catch (error) {
+        if (error instanceof SlotResolutionError) {
+          return NextResponse.json(
+            { success: false as const, errorCode: 'INVALID_REQUEST', error: error.message },
+            { status: 400, headers: responseHeaders },
+          );
+        }
+        throw error;
+      }
+    }
     // An EXPLICIT skill — a `?skill=` launch link, not composer UI — is
     // rejected here rather than at claim time: a session created with a typo'd
     // skill would otherwise sit queued and then quietly build an ordinary
@@ -181,6 +215,10 @@ export async function POST(req: NextRequest) {
       const claimed = ownerWriteErrorResponse(error, responseHeaders);
       if (claimed) return claimed;
       throw error;
+    }
+
+    if (modelOverride) {
+      await saveSessionModelOverride(meta.id, modelOverride);
     }
 
     if (!hasOpeningContext) {

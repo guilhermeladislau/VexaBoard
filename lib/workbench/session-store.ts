@@ -2156,6 +2156,11 @@ export async function createWorkbenchSession(input: {
   courseRefs?: readonly CourseRef[];
   stageId?: string;
   existingCourse?: boolean;
+  model?: {
+    providerId: string;
+    modelId: string;
+    thinking?: import('@/lib/types/provider').ThinkingConfig;
+  };
 }): Promise<WorkbenchSessionMeta> {
   const res = await fetch('/api/agent/sessions', {
     method: 'POST',
@@ -2166,6 +2171,7 @@ export async function createWorkbenchSession(input: {
       ...(input.courseRefs?.length ? { courseRefs: input.courseRefs } : {}),
       ...(input.stageId ? { stageId: input.stageId } : {}),
       ...(input.existingCourse ? { existingCourse: true } : {}),
+      ...(input.model ? { model: input.model } : {}),
       ...(input.materials?.length
         ? { materialIds: input.materials.map((material) => material.materialId) }
         : {}),

@@ -21,7 +21,13 @@ import type { ProviderId, ThinkingConfig } from '@/lib/types/provider';
 import { isPiGeminiCompatibleRoute, PiGeminiNativeRequiredError } from './pi-gemini-route';
 import { serverAdapterModel, serverLanguageModelAdapter } from './server-adapters';
 import { checkRequirement, type ResolvedModelTarget, type SlotResolution } from './resolve-slot';
-import { lookupStage, requestMayChoose, SlotDisabledError, SlotUnassignedError } from './runtime';
+import {
+  lookupStage,
+  requestMayChoose,
+  savedProviderTarget,
+  SlotDisabledError,
+  SlotUnassignedError,
+} from './runtime';
 
 export type AssignedSlot = Extract<SlotResolution, { status: 'assigned' }>;
 
@@ -265,4 +271,36 @@ export async function resolveStageModel({
   if (resolution.status === 'assigned') return slotLanguageModel(resolution, requireToolCalling);
   if (resolution.status === 'disabled') throw new SlotDisabledError(resolution.slot);
   throw new SlotUnassignedError(resolution.slot);
+}
+
+/**
+ * Resolve a per-run/per-lesson language model override for `stage`, while still
+ * honoring disabled slots, admin locks, provider authorization, and tool-calling
+ * requirements.
+ */
+export async function resolveStageModelOverride({
+  stage,
+  workspaceId,
+  model,
+  requireToolCalling = false,
+}: {
+  stage: LlmStage;
+  workspaceId: string | null;
+  model: { providerId: string; modelId: string; thinking?: ThinkingConfig };
+  requireToolCalling?: boolean;
+}): Promise<ResolvedModel> {
+  const resolution = await lookupStage(stage, workspaceId);
+  if (resolution.status === 'disabled') throw new SlotDisabledError(resolution.slot);
+  if (resolution.status !== 'unassigned' && resolution.locked) {
+    return slotLanguageModel(resolution, requireToolCalling);
+  }
+  const target = await savedProviderTarget(
+    `${model.providerId}:${model.modelId}`,
+    'chat',
+    workspaceId,
+  );
+  if (requireToolCalling && checkRequirement('toolCalling', 'chat', target).status === 'unmet') {
+    throw new SlotRequirementError(resolution.slot, 'toolCalling');
+  }
+  return languageModelFor(target, model.thinking);
 }

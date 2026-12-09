@@ -48,6 +48,7 @@ import { parseElementRefs, type ElementRef } from '@/lib/workbench/element-refs'
 import type { Scene, SlideContent } from '@/lib/types/stage';
 
 import { resolveAgentDriverModel } from './agent-driver-model';
+import { readSessionModelOverride } from './session-model-override';
 import { buildAskUserTool } from './ask-user';
 import { createAgentCompactionRuntime, type AgentCompactionRuntime } from './compaction';
 import { agentRuntimeConfig as config } from './config';
@@ -1761,7 +1762,11 @@ async function executeSession(
     const skillsForMessage = (seq = 0) =>
       installedSkills.filter((skill) => skillAvailableForMessage(skill, seq));
 
-    const driver = await resolveAgentDriverModel(await backgroundWorkspaceId(meta.ownerId));
+    const sessionModelOverride = await readSessionModelOverride(id);
+    const driver = await resolveAgentDriverModel(
+      await backgroundWorkspaceId(meta.ownerId),
+      sessionModelOverride,
+    );
     const requestDriver = teaching ? (driver.teaching ?? driver) : driver;
     const teachingBudget = teaching
       ? (await import('@/lib/server/pbl-v3/context-budget')).teachingModelBudget(

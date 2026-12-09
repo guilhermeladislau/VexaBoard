@@ -3,8 +3,12 @@
  * `POST /api/generate-classroom`: the checks a run must pass before it exists,
  * the create under the owner's limits, and the runner's wake-up.
  */
-import { assertWorkspaceModelsAuthorized } from '@/lib/server/model-config/runtime';
 import { ModelAuthorizationError } from '@/lib/server/model-config/model-authorization';
+import { SlotResolutionError } from '@/lib/server/model-config/resolve-slot';
+import {
+  assertWorkspaceModelsAuthorized,
+  savedProviderTarget,
+} from '@/lib/server/model-config/runtime';
 import { MODEL_SLOTS, type SlotId } from '@/lib/config/model-slots';
 import type { ApiErrorCode } from '@/lib/server/api-response';
 import { resolveAgentsForOwner, UnknownAgentsError } from '@/lib/server/agents/registry';
@@ -52,7 +56,11 @@ export interface StartRefusal {
 export function startRefusal(error: unknown): StartRefusal | null {
   if (error instanceof ModelAuthorizationError)
     return { code: error.code, status: error.httpStatus, message: error.message };
-  if (error instanceof ClassroomMaterialsRejectedError || error instanceof UnknownAgentsError) {
+  if (
+    error instanceof SlotResolutionError ||
+    error instanceof ClassroomMaterialsRejectedError ||
+    error instanceof UnknownAgentsError
+  ) {
     return { code: 'INVALID_REQUEST', status: 400, message: error.message };
   }
   // A document or speech service this workspace may not use.
@@ -95,6 +103,13 @@ export async function startGenerationRun(
   start?: StartRequest,
 ): Promise<StoredRun> {
   await assertWorkspaceModelsAuthorized(ownerId, GENERATION_MODEL_SLOTS);
+  if (input.modelOverride) {
+    await savedProviderTarget(
+      `${input.modelOverride.providerId}:${input.modelOverride.modelId}`,
+      'chat',
+      ownerId,
+    );
+  }
   if (input.materialIds.length > 0) {
     await resolveClassroomMaterials(ownerId, input.materialIds, { forward: false });
   }

@@ -201,6 +201,13 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
     };
   }
 
+  let modelOverride: GenerationRunInput['modelOverride'];
+  if (body.modelOverride !== undefined) {
+    const parsedModel = parseRunModelOverride(body.modelOverride);
+    if (!parsedModel.ok) return parsedModel;
+    modelOverride = parsedModel.value;
+  }
+
   return {
     ok: true,
     value: {
@@ -212,7 +219,43 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
       ...(learnerProfile ? { learnerProfile } : {}),
       outlineReview,
       ...(voice ? { voice } : {}),
+      ...(modelOverride ? { modelOverride } : {}),
       ...(releaseMaterials.value && materialIds.length > 0 ? { releaseMaterials: true } : {}),
+    },
+  };
+}
+
+const MAX_MODEL_ID_CHARS = 256;
+
+export function parseRunModelOverride(
+  raw: unknown,
+): Parsed<NonNullable<GenerationRunInput['model']>> {
+  const value = record(raw);
+  if (
+    !value ||
+    typeof value.providerId !== 'string' ||
+    !PROVIDER_ID_PATTERN.test(value.providerId) ||
+    typeof value.modelId !== 'string' ||
+    !value.modelId.trim() ||
+    value.modelId.length > MAX_MODEL_ID_CHARS
+  ) {
+    return {
+      ok: false,
+      message: `model must be { providerId, modelId (at most ${MAX_MODEL_ID_CHARS} characters), thinking? }`,
+    };
+  }
+  let thinking: NonNullable<GenerationRunInput['model']>['thinking'];
+  if (value.thinking !== undefined) {
+    const t = record(value.thinking);
+    if (!t) return { ok: false, message: 'model.thinking must be an object' };
+    thinking = t as NonNullable<GenerationRunInput['model']>['thinking'];
+  }
+  return {
+    ok: true,
+    value: {
+      providerId: value.providerId,
+      modelId: value.modelId.trim(),
+      ...(thinking ? { thinking } : {}),
     },
   };
 }

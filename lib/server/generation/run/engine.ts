@@ -531,6 +531,7 @@ async function executeClaimedRun(
                     : taskEngineMode
                       ? ({ taskEngineMode: true } as UserRequirements)
                       : undefined,
+                ...(input.modelOverride ? { modelOverride: input.modelOverride } : {}),
               },
               { log, signal: callSignal },
             ),
@@ -647,7 +648,11 @@ async function executeClaimedRun(
           (callSignal) =>
             services.research(
               owner,
-              { query: input.requirement, ...(pdfText ? { pdfText } : {}) },
+              {
+                query: input.requirement,
+                ...(pdfText ? { pdfText } : {}),
+                ...(input.modelOverride ? { modelOverride: input.modelOverride } : {}),
+              },
               { log, signal: callSignal },
             ),
         );
@@ -736,6 +741,7 @@ async function executeClaimedRun(
                   previousSpeeches: previousSpeechesFor(index),
                   ...(userProfile ? { userProfile } : {}),
                   languageDirective,
+                  ...(input.modelOverride ? { modelOverride: input.modelOverride } : {}),
                 },
                 { log, signal: callSignal },
               );
@@ -827,6 +833,7 @@ async function executeClaimedRun(
             ...(pdfText ? { pdfText } : {}),
             ...materialImages(),
             ...(research?.context ? { researchContext: research.context } : {}),
+            ...(input.modelOverride ? { modelOverride: input.modelOverride } : {}),
           },
           { log, signal: callSignal, emit },
         ),
@@ -932,6 +939,7 @@ async function executeClaimedRun(
                 avatarDescriptions: AGENT_AVATARS.map((a) => ({ path: a.path, desc: a.desc })),
                 availableVoices: target ? advertisedVoices(target) : [],
                 narratorVoice: target ? narratorVoiceForGeneration(target, input.voice) : undefined,
+                ...(input.modelOverride ? { modelOverride: input.modelOverride } : {}),
               },
               { log, signal: callSignal },
             ),

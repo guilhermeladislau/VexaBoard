@@ -288,6 +288,7 @@ export function buildGenerationTools(deps: GenerationToolDeps): AgentTool<never,
   const routed = createGenerationAiCallFactory({
     abortSignal: deps.abortSignal,
     ownerId: deps.ownerId,
+    sessionId: deps.sessionId,
   });
   const aiCallFor = (stage: Parameters<typeof routed>[0]) => deps.aiCall ?? routed(stage);
   const actionGenerator = deps.generateActions ?? generateSceneActions;

@@ -1,9 +1,11 @@
 import type { AICallFn } from '@openmaic/generation';
 
+import { resolveStageModelOverride } from '@/lib/server/model-config/llm';
 import { backgroundWorkspaceId } from '@/lib/server/model-config/runtime';
 import { createGenerationAiCall } from '@/lib/server/generation/ai-call';
 import type { LlmStage } from '@/lib/server/model-routes';
 import { resolveModel } from '@/lib/server/resolve-model';
+import { readSessionModelOverride } from './session-model-override';
 
 const CONTENT_TYPES = new Set(['slide', 'quiz', 'interactive', 'pbl']);
 
@@ -16,6 +18,8 @@ export function createGenerationAiCallFactory(options?: {
   abortSignal?: AbortSignal;
   /** Whose model settings apply: the run's session owner. */
   ownerId?: string;
+  /** Optional session id to honor a per-lesson model override. */
+  sessionId?: string;
 }): (stage: LlmStage) => AICallFn {
   const calls = new Map<LlmStage, AICallFn>();
   return (stage) => {
@@ -23,14 +27,16 @@ export function createGenerationAiCallFactory(options?: {
     if (cached) return cached;
     let aiCall: AICallFn | undefined;
     const call: AICallFn = async (systemPrompt, userPrompt) => {
-      aiCall ??= createGenerationAiCall(
-        await resolveModel({
-          stage,
-          workspaceId: options?.ownerId ? await backgroundWorkspaceId(options.ownerId) : null,
-        }),
-        stage,
-        options,
-      );
+      if (!aiCall) {
+        const workspaceId = options?.ownerId ? await backgroundWorkspaceId(options.ownerId) : null;
+        const override = options?.sessionId
+          ? await readSessionModelOverride(options.sessionId)
+          : undefined;
+        const model = override
+          ? await resolveStageModelOverride({ stage, workspaceId, model: override })
+          : await resolveModel({ stage, workspaceId });
+        aiCall = createGenerationAiCall(model, stage, options);
+      }
       return aiCall(systemPrompt, userPrompt);
     };
     calls.set(stage, call);

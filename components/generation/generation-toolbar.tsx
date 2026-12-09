@@ -63,6 +63,9 @@ import {
   unsupportedCourseMaterialMessage,
   type Translate,
 } from '@/lib/generation-run-client/course-material-formats';
+import type { ThinkingConfig } from '@/lib/types/provider';
+import type { RunModelOverride } from '@/lib/server/generation/run/types';
+
 export {
   courseMaterialFormatList,
   unsupportedCourseMaterialMessage,
@@ -97,6 +100,9 @@ export interface GenerationToolbarProps {
    * when no usable LLM provider exists (#580: the homepage must never dead-end).
    */
   onSettingsOpen?: (section: SettingsSection) => void;
+  /** Per-lesson model override (if omitted, changes the global `llm` slot). */
+  selectedModel?: RunModelOverride | null;
+  onSelectedModelChange?: (model: RunModelOverride | null) => void;
 }
 
 // ─── Component ───────────────────────────────────────────────
@@ -113,6 +119,8 @@ export function GenerationToolbar({
   onMaterialClose,
   materialsLocked = false,
   onSettingsOpen,
+  selectedModel,
+  onSelectedModelChange,
 }: GenerationToolbarProps) {
   const { t, locale } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -123,16 +131,29 @@ export function GenerationToolbar({
   const view = useModelSettingsView();
   const llmSlot = view ? findSlot(view, 'llm') : undefined;
   const llm = effectiveTarget(view, 'llm');
+  const activeProviderId = selectedModel?.providerId ?? llm?.providerId ?? '';
+  const activeModelId = selectedModel?.modelId ?? llm?.modelId ?? '';
+  const activeRegistryId = useMemo(() => {
+    if (!view || !activeProviderId) return llm?.registryId;
+    return (
+      view.providers.find((provider) => provider.id === activeProviderId)?.capabilities.chat
+        ?.registryId ?? llm?.registryId
+    );
+  }, [view, activeProviderId, llm?.registryId]);
   // A course model on a server account shows where its usage is reviewed.
-  const accountUsageUrl = llm
-    ? getProvider(llm.registryId as ProviderId)?.serverAdapter?.usageUrl
+  const accountUsageUrl = activeRegistryId
+    ? getProvider(activeRegistryId as ProviderId)?.serverAdapter?.usageUrl
     : undefined;
-  const providerId = llm?.providerId ?? '';
-  const modelId = llm?.modelId ?? '';
+  const providerId = activeProviderId;
+  const modelId = activeModelId;
   const llmPickerGroups = useLLMPickerGroups(view);
   const currentProviderName = view && providerId ? providerLabel(view, providerId) : providerId;
-  // A shortcut for the default model: not rendered at all where it cannot change it.
-  const llmEditable = !!view && canChangeDefaultModel(view);
+  // A shortcut for the default model (or per-lesson override): rendered when
+  // the llm slot is not admin-locked and at least one chat model is available.
+  const llmEditable =
+    !!view &&
+    (canChangeDefaultModel(view) ||
+      (!llmSlot?.locked && llmPickerGroups.some((group) => group.models.length > 0)));
   // Where the settings can still set up a language model, if anywhere.
   const setupSection: SettingsSection | undefined = view
     ? (chatSetupSection(view) ?? (slotEditable(llmSlot) ? 'course-models' : undefined))
@@ -146,8 +167,30 @@ export function GenerationToolbar({
     const result = await modelSettingsClient.apply(change);
     if (!result.ok) toast.error(t('toolbar.modelChangeFailed', { message: result.message }));
   };
-  const selectModel = (pid: string, mid: string) =>
-    llmSlot && applyChange(modelChange(llmSlot, modelRef(pid, mid)));
+  const selectModel = (pid: string, mid: string) => {
+    if (onSelectedModelChange) {
+      onSelectedModelChange({ providerId: pid, modelId: mid });
+      return;
+    }
+    if (llmSlot) void applyChange(modelChange(llmSlot, modelRef(pid, mid)));
+  };
+  const activeThinking: ThinkingConfig | undefined = onSelectedModelChange
+    ? selectedModel
+      ? selectedModel.thinking
+      : slotThinking(llmSlot)
+    : slotThinking(llmSlot);
+  const handleThinkingChange = onSelectedModelChange
+    ? providerId && modelId
+      ? (config: ThinkingConfig | undefined) =>
+          onSelectedModelChange({
+            providerId,
+            modelId,
+            ...(config ? { thinking: config } : {}),
+          })
+      : undefined
+    : llmSlot && assignmentRefs(llmSlot.assignment).model
+      ? (config: ThinkingConfig | undefined) => void applyChange(thinkingChange(llmSlot, config))
+      : undefined;
 
   // The extractor is the document slot: the workspace's document services
   // (and the built-in ones, which need no key) are offered.
@@ -431,18 +474,16 @@ export function GenerationToolbar({
         // every slot that follows it (the course stages, the classroom, the
         // agents) then uses.
         <ModelPicker
-          note={t('toolbar.defaultModelNote')}
+          note={onSelectedModelChange ? undefined : t('toolbar.defaultModelNote')}
           groups={llmPickerGroups}
           value={providerId && modelId ? { providerId, modelId } : null}
           onSelect={(pid, mid) => void selectModel(pid, mid)}
-          thinkingConfig={slotThinking(llmSlot)}
-          onThinkingChange={
-            llmSlot && assignmentRefs(llmSlot.assignment).model
-              ? (config) => void applyChange(thinkingChange(llmSlot, config))
-              : undefined
-          }
+          thinkingConfig={activeThinking}
+          onThinkingChange={handleThinkingChange}
           placeholder={t('toolbar.pickModel')}
-          ariaLabel={llm ? `${currentProviderName} / ${modelId}` : t('toolbar.pickModel')}
+          ariaLabel={
+            providerId && modelId ? `${currentProviderName} / ${modelId}` : t('toolbar.pickModel')
+          }
           className="h-8 w-auto max-w-[260px] gap-1.5 rounded-full px-2.5 text-xs"
           t={t}
         />

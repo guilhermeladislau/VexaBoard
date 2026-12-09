@@ -3,12 +3,16 @@ import { getModelInfo } from '@/lib/ai/providers';
 import type { ProviderId } from '@/lib/types/provider';
 
 import { serverLanguageModelAdapter } from '@/lib/server/model-config/server-adapters';
-import { slotLanguageModel } from '@/lib/server/model-config/llm';
+import {
+  resolveStageModelOverride,
+  slotLanguageModel,
+} from '@/lib/server/model-config/llm';
 import {
   lookupSlot,
   SlotDisabledError,
   SlotUnassignedError,
 } from '@/lib/server/model-config/runtime';
+import type { RunModelOverride } from '@/lib/server/generation/run/types';
 import type { ResolvedModel } from '@/lib/server/resolve-model';
 import { ContextBudgetError } from '@/lib/agent/runtime/context-budget-error';
 
@@ -61,7 +65,10 @@ export function buildPiDriverModel(
  * older deployment's translated defaults leave the agent off). The slot requires tool calling; a model the catalogue says lacks it is
  * refused. The transport dialect defaults to openai-completions.
  */
-export async function resolveAgentDriverModel(workspaceId: string | null = null): Promise<{
+export async function resolveAgentDriverModel(
+  workspaceId: string | null = null,
+  override?: RunModelOverride,
+): Promise<{
   connection: ResolvedModel;
   piModel: Model<Api>;
   /** Catalog limit clamped to the context window; undefined omits max_tokens on the wire. */
@@ -73,27 +80,44 @@ export async function resolveAgentDriverModel(workspaceId: string | null = null)
 }> {
   const resolution = await lookupSlot('agent', workspaceId);
   if (resolution.status === 'disabled') throw new SlotDisabledError('agent');
-  if (resolution.status === 'unassigned') throw new SlotUnassignedError('agent');
-  if (resolution.requirements.some((check) => check.status === 'unmet')) {
-    throw new Error(
-      `The agent model ${resolution.modelId} does not support tool calling; choose another model for the agent.`,
-    );
+  const useOverride = override && (resolution.status === 'unassigned' || !resolution.locked);
+  let connection: ResolvedModel;
+  let configuredApi: string | undefined;
+  let routeContextWindow: number | undefined;
+  if (useOverride) {
+    // Agent driver requires tool calling and omits thinking.effort on this transport.
+    connection = await resolveStageModelOverride({
+      stage: AGENT_DRIVER_STAGE,
+      workspaceId,
+      model: { providerId: override.providerId, modelId: override.modelId },
+      requireToolCalling: true,
+    });
+    configuredApi = DEFAULT_DRIVER_API;
+  } else {
+    if (resolution.status === 'unassigned') throw new SlotUnassignedError('agent');
+    if (resolution.requirements.some((check) => check.status === 'unmet')) {
+      throw new Error(
+        `The agent model ${resolution.modelId} does not support tool calling; choose another model for the agent.`,
+      );
+    }
+    // An effort inherited from an ancestor was already dropped by the
+    // resolution, and saving refuses one on the slot itself; this backstop only
+    // catches a configuration stored before that check existed.
+    if (resolution.thinking?.effort !== undefined) {
+      throw new Error(
+        `The agent slot must not set thinking.effort because ${resolution.modelId} ` +
+          `cannot combine reasoning_effort with function tools on this transport. ` +
+          `Remove the thinking effort from the agent slot.`,
+      );
+    }
+    connection = await slotLanguageModel(resolution);
+    configuredApi = resolution.api ?? DEFAULT_DRIVER_API;
+    routeContextWindow = resolution.contextWindow;
   }
-  // An effort inherited from an ancestor was already dropped by the
-  // resolution, and saving refuses one on the slot itself; this backstop only
-  // catches a configuration stored before that check existed.
-  if (resolution.thinking?.effort !== undefined) {
-    throw new Error(
-      `The agent slot must not set thinking.effort because ${resolution.modelId} ` +
-        `cannot combine reasoning_effort with function tools on this transport. ` +
-        `Remove the thinking effort from the agent slot.`,
-    );
-  }
-  const connection = await slotLanguageModel(resolution);
   const piModel = buildPiDriverModel(
     connection,
-    resolution.api ?? DEFAULT_DRIVER_API,
-    resolution.contextWindow,
+    configuredApi,
+    routeContextWindow,
   );
   // Reconcile the output reservation with the effective context window so the
   // conversation, its compaction summary and the context budget check agree.

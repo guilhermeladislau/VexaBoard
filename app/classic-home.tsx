@@ -74,6 +74,7 @@ import {
   startClassicRun,
   startDefinitelyRefused,
 } from '@/lib/generation-run-client/start';
+import type { RunModelOverride } from '@/lib/server/generation/run/types';
 import {
   useCourseMaterials,
   type CourseMaterialMessage,
@@ -203,6 +204,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
     `animate-in fill-mode-both ease-out motion-reduce:animate-none ${classes}`;
   const showVocationalTestUi = shouldShowVocationalTestUi();
   const [form, setForm] = useState<FormState>(initialFormState);
+  const [selectedModel, setSelectedModel] = useState<RunModelOverride | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<
     import('@/lib/types/settings').SettingsSection | undefined
@@ -631,6 +633,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         interactive: form.vocationalTestMode ? true : form.interactiveMode,
         taskEngine: form.vocationalTestMode,
         capabilities,
+        ...(selectedModel ? { modelOverride: selectedModel } : {}),
       });
       router.push(`/generation-preview?run=${encodeURIComponent(run.id)}`);
     } catch (err) {
@@ -716,6 +719,8 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         setSettingsSection(section);
         setSettingsOpen(true);
       }}
+      selectedModel={selectedModel}
+      onSelectedModelChange={setSelectedModel}
     />
   );
 

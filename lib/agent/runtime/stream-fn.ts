@@ -37,6 +37,7 @@ import {
   type ToolSet,
 } from 'ai';
 import { streamLLM } from '@/lib/ai/llm';
+import { attachedModelFallback } from '@/lib/ai/model-fallbacks';
 import { mapStreamPart, readStreamDelta } from '@/lib/ai/stream-parts';
 import { preservesReasoningForModel } from '@/lib/ai/providers';
 import { normalizeUsage } from '@/lib/usage/normalize';
@@ -483,6 +484,7 @@ async function pump(
         // pi's loop owns multi-step; one LLM turn per streamFn call.
         stopWhen: stepCountIs(1),
         maxOutputTokens,
+        ...(attachedModelFallback(opts.languageModel) ? { maxRetries: 1 } : {}),
         abortSignal: combinedAbort.signal,
       },
       opts.source ?? 'maic-agent',

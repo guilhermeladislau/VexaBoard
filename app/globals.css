@@ -62,77 +62,73 @@
 }
 
 :root {
-  /* Inter is loaded from @fontsource in app/layout.tsx, which declares one
-     @font-face per unicode subset. Previously this came from next/font wrapping
-     a single latin-only file, which left Cyrillic and Vietnamese text to OS
-     fallback fonts. */
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #1d4ed8;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: rgba(29, 78, 216, 0.35);
+  --background: #fbfaf7;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #166534;
+  --primary-foreground: #ffffff;
+  --secondary: #efede6;
+  --secondary-foreground: #18181b;
+  --muted: #f1efe8;
+  --muted-foreground: #57534e;
+  --accent: #eae7de;
+  --accent-foreground: #18181b;
+  --destructive: #b91c1c;
+  --border: #e5e2d9;
+  --input: #9a9589;
+  --ring: #166534;
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
   --chart-4: oklch(0.488 0.243 264.376);
   --chart-5: oklch(0.424 0.199 265.638);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.25rem;
+  --sidebar: #1c2026;
+  --sidebar-foreground: #eceff3;
+  --sidebar-primary: #166534;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #282e36;
+  --sidebar-accent-foreground: #eceff3;
+  --sidebar-border: #14171c;
+  --sidebar-ring: #4ade80;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #3b82f6;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.371 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: rgba(96, 165, 250, 0.4);
+  --background: #14181f;
+  --foreground: #eef0f4;
+  --card: #1b2029;
+  --card-foreground: #eef0f4;
+  --popover: #1e242e;
+  --popover-foreground: #eef0f4;
+  --primary: #16a34a;
+  --primary-foreground: #ffffff;
+  --secondary: #222834;
+  --secondary-foreground: #eef0f4;
+  --muted: #1d232d;
+  --muted-foreground: #9aa3b2;
+  --accent: #252c38;
+  --accent-foreground: #eef0f4;
+  --destructive: #ef4444;
+  --border: #262e3b;
+  --input: #525d6f;
+  --ring: #22c55e;
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
   --chart-4: oklch(0.488 0.243 264.376);
   --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #101319;
+  --sidebar-foreground: #eef0f4;
+  --sidebar-primary: #16a34a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1d232e;
+  --sidebar-accent-foreground: #eef0f4;
+  --sidebar-border: #1d232e;
+  --sidebar-ring: #22c55e;
 }
 
 @layer base {
@@ -150,6 +146,13 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-size: 14.5px;
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--foreground);
   }
   /* Radix modal overlays wrap with `react-remove-scroll`, which compensates
      for the removed page scrollbar by adding right-side body spacing. This

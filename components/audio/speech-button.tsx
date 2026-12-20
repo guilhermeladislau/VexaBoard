@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
-import { useAudioRecorder } from '@/lib/hooks/use-audio-recorder';
+import { ASR_NOT_CONFIGURED_MESSAGE, useAudioRecorder } from '@/lib/hooks/use-audio-recorder';
 import { useASRAvailable } from '@/lib/hooks/use-asr-available';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { cn } from '@/lib/utils';
@@ -50,9 +50,12 @@ export function SpeechButton({
     onTranscriptionRef.current(text);
   }, []);
 
-  const handleError = useCallback((error: string) => {
-    toast.error(error);
-  }, []);
+  const handleError = useCallback(
+    (error: string) => {
+      toast.error(error === ASR_NOT_CONFIGURED_MESSAGE ? t('voice.notConfigured') : error);
+    },
+    [t],
+  );
 
   const { isStarting, isRecording, isProcessing, startRecording, stopRecording, cancelRecording } =
     useAudioRecorder({

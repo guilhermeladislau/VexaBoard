@@ -1598,7 +1598,7 @@ export function MaterialLibraryPage({
               ref={heading}
               id="pro-workspace-library-title"
               tabIndex={-1}
-              className="mr-auto text-[22px] font-semibold tracking-tight outline-none"
+              className="mr-auto text-[21px] font-bold tracking-[-0.02em] text-[color:var(--ws-ink)] outline-none"
             >
               {t('workspace.knowledgeBase.title')}
             </h1>

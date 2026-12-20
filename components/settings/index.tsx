@@ -23,6 +23,7 @@ import {
   type ServiceTab,
 } from './model-services';
 import { ServerSettingsGate } from './server-settings';
+import { consumeRequestedSettingsSection } from '@/lib/workbench/settings-intent';
 import type { SettingsSection } from '@/lib/types/settings';
 
 export { SERVICE_TAB_LABELS, type ServiceTab } from './model-services';
@@ -100,16 +101,17 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
   const [requestedTab, setServiceTab] = useState<ServiceTab>('providers');
   const serviceTab = serviceTabs.includes(requestedTab) ? requestedTab : serviceTabs[0];
 
-  // Navigate to initialSection when dialog opens
+  // Navigate to initialSection (or a requested section intent) when dialog opens
   useEffect(() => {
-    if (open && initialSection) {
-      if (SERVICE_TABS.includes(initialSection as ServiceTab)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync service tab from legacy section value
-        setServiceTab(initialSection as ServiceTab);
-        setActiveSection('model-services');
-      } else {
-        setActiveSection(initialSection);
-      }
+    if (!open) return;
+    const target = initialSection ?? consumeRequestedSettingsSection();
+    if (!target) return;
+    if (SERVICE_TABS.includes(target as ServiceTab)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync service tab from legacy section value
+      setServiceTab(target as ServiceTab);
+      setActiveSection('model-services');
+    } else {
+      setActiveSection(target);
     }
   }, [open, initialSection]);
 
@@ -117,7 +119,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
   const [regionSlot, setRegionSlot] = useState<HTMLDivElement | null>(null);
 
   // Resizable sidebar width
-  const [sidebarWidth, setSidebarWidth] = useState(192);
+  const [sidebarWidth, setSidebarWidth] = useState(224);
   const [isResizing, setIsResizing] = useState(false);
   const resizeRef = useRef<{
     startX: number;
@@ -276,6 +278,40 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
                 fillsHeight ? 'flex min-h-0 flex-1 flex-col pt-3' : 'flex-1 overflow-y-auto',
               )}
             >
+              {(activeSection === 'model-services' || activeSection === 'course-models') && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3.5 py-2.5 text-xs text-muted-foreground">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-medium text-foreground">
+                      {t('settings.studyGuideBanner.title')}
+                    </p>
+                    <p>
+                      {activeSection === 'model-services'
+                        ? t('settings.studyGuideBanner.apiStep')
+                        : t('settings.studyGuideBanner.mapStep')}
+                    </p>
+                  </div>
+                  {activeSection === 'model-services' && listed('course-models') ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 shrink-0 text-xs"
+                      onClick={() => setActiveSection('course-models')}
+                    >
+                      {t('settings.studyGuideBanner.goStageModels')}
+                    </Button>
+                  ) : activeSection === 'course-models' && listed('model-services') ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 shrink-0 text-xs"
+                      onClick={() => setActiveSection('model-services')}
+                    >
+                      {t('settings.studyGuideBanner.goApiKeys')}
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+
               {activeSection === 'general' && <GeneralSettings />}
               {activeSection === 'sandbox' && <SandboxSettings />}
 

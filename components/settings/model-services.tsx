@@ -9,18 +9,7 @@ import { registryIdsFor } from '@/components/settings/service-display';
  */
 import { isServerAccount } from '@/lib/model-settings/server-accounts';
 import { useMemo, useState } from 'react';
-import {
-  Box,
-  FileText,
-  Film,
-  Image as ImageIcon,
-  Mic,
-  MoreHorizontal,
-  Search,
-  Trash2,
-  Volume2,
-  type LucideIcon,
-} from 'lucide-react';
+import { Box, MoreHorizontal, Trash2 } from 'lucide-react';
 
 import {
   AlertDialog,
@@ -32,7 +21,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -90,17 +78,6 @@ export const SERVICE_TAB_LABELS: Record<ServiceTab, string> = {
   pdf: 'settings.documentParsingSettings',
   'web-fetch': 'settings.webFetchSettings',
   'web-search': 'settings.webSearchSettings',
-};
-
-const SERVICE_TAB_ICONS: Record<ServiceTab, LucideIcon> = {
-  providers: Box,
-  image: ImageIcon,
-  video: Film,
-  tts: Volume2,
-  asr: Mic,
-  pdf: FileText,
-  'web-fetch': FileText,
-  'web-search': Search,
 };
 
 export const SERVICE_TAB_DESCRIPTIONS: Record<ServiceTab, string> = {
@@ -228,22 +205,22 @@ export function ModelServicesPanel({
             </DropdownMenu>
           )}
           {entry.provider && rootUse(view, capability, entry.id).inUse && (
-            <Badge variant="outline" className="shrink-0 text-primary">
+            <span className="shrink-0 rounded-[3px] bg-primary/10 px-2 py-0.5 text-[11.5px] font-medium text-primary">
               {t('settings.serverConfig.inUse')}
-            </Badge>
+            </span>
           )}
           {configured ? (
-            <Badge variant="secondary" className="shrink-0 text-emerald-600 dark:text-emerald-400">
+            <span className="shrink-0 rounded-[3px] bg-muted px-2 py-0.5 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
               {t('settings.modelServices.ready')}
-            </Badge>
+            </span>
           ) : (
-            <Badge variant="secondary" className="shrink-0 text-amber-600 dark:text-amber-400">
+            <span className="shrink-0 rounded-[3px] bg-muted px-2 py-0.5 text-[11.5px] font-medium text-muted-foreground">
               {t(
                 settable
                   ? 'settings.modelServices.pending'
                   : 'settings.modelServices.notConfigured',
               )}
-            </Badge>
+            </span>
           )}
         </div>
       </div>
@@ -256,10 +233,9 @@ export function ModelServicesPanel({
     <div className="flex h-full min-h-0 flex-col">
       {/* Settings of an earlier build that could not be moved to the server. */}
       <UnimportedSettingsNotice view={view} />
-      {/* 七个服务的胶囊 tab（收拢后的一级列） */}
-      <div className="flex gap-1 overflow-x-auto pb-3" role="tablist">
+      {/* Service capability sub-tabs: clean borderless text tabs */}
+      <div className="flex gap-1 overflow-x-auto pb-3.5" role="tablist">
         {tabs.map((id) => {
-          const Icon = SERVICE_TAB_ICONS[id];
           const active = tab === id;
           return (
             <button
@@ -268,22 +244,21 @@ export function ModelServicesPanel({
               aria-selected={active}
               onClick={() => onTabChange(id)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors',
+                'inline-flex shrink-0 items-center rounded-[4px] px-2.5 py-1.5 text-[13px] transition-colors',
                 active
-                  ? 'bg-primary/10 font-medium text-primary ring-1 ring-inset ring-primary/15'
-                  : 'text-muted-foreground hover:bg-muted',
+                  ? 'bg-accent font-semibold text-foreground'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
               )}
             >
-              <Icon className="size-3.5" />
               {t(SERVICE_TAB_LABELS[id])}
             </button>
           );
         })}
       </div>
 
-      {/* provider 列表 + 配置面板（统一容器，对齐原型） */}
-      <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-border/50 max-sm:flex-col">
-        <div className="w-52 shrink-0 border-r border-border/50 bg-muted/20 p-2 max-sm:max-h-48 max-sm:w-full max-sm:border-b max-sm:border-r-0">
+      {/* Flat two-column split separated by a single structural hairline */}
+      <div className="flex min-h-0 flex-1 border-t border-border pt-4 max-sm:flex-col">
+        <div className="w-52 shrink-0 border-r border-border pr-3 max-sm:max-h-48 max-sm:w-full max-sm:border-b max-sm:border-r-0 max-sm:pb-3 max-sm:pr-0">
           <ProviderList
             providers={entries.map((item) => ({
               id: item.id,
@@ -300,7 +275,7 @@ export function ModelServicesPanel({
           />
         </div>
 
-        <div className="min-w-0 flex-1 overflow-y-auto p-4">
+        <div className="min-w-0 flex-1 overflow-y-auto p-4 pt-0 pl-6 max-sm:px-0 max-sm:pt-4">
           {header()}
           {panelProps && (
             <div className="mt-4" key={`${tab}:${entry!.id}`}>

@@ -168,6 +168,22 @@ export function skillTitle(
 }
 
 /**
+ * A built-in skill's short description in the reader's UI language.
+ * Falls back to the raw frontmatter description for user skills or unmapped handles.
+ */
+export function skillDescription(
+  skill: { readonly name: string; readonly description: string; readonly source?: string },
+  t?: (key: string) => string,
+): string {
+  if (skill.source !== 'user' && t) {
+    const key = `settings.skills.builtinDescriptions.${skill.name}`;
+    const localized = t(key);
+    if (localized && localized !== key) return localized;
+  }
+  return skill.description;
+}
+
+/**
  * One line naming a skill: `<title> /<id>`.
  *
  * For surfaces that have a single text slot (the timeline's skill row). Menus

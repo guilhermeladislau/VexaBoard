@@ -129,8 +129,8 @@ export function GenerationToolbar({
     : undefined;
   const providerId = llm?.providerId ?? '';
   const modelId = llm?.modelId ?? '';
-  const llmPickerGroups = useLLMPickerGroups(view);
-  const currentProviderName = view && providerId ? providerLabel(view, providerId) : providerId;
+  const llmPickerGroups = useLLMPickerGroups(view, t);
+  const currentProviderName = view && providerId ? providerLabel(view, providerId, t) : providerId;
   // A shortcut for the default model: not rendered at all where it cannot change it.
   const llmEditable = !!view && canChangeDefaultModel(view);
   // Where the settings can still set up a language model, if anywhere.

@@ -78,6 +78,7 @@ import {
   taskEvaluationCanComplete,
 } from '@/lib/pbl/v2/operations/kernel/task-completion';
 import { useI18n } from '@/lib/hooks/use-i18n';
+import { defaultLocale } from '@/lib/i18n';
 import i18n from '@/lib/i18n/config';
 import {
   assertNotStreamError,
@@ -175,7 +176,7 @@ function newClientMessageId(): string {
 }
 
 function submissionReceiptText(submission: PBLSubmission, language?: string): string {
-  const lng = language || 'zh-CN';
+  const lng = language || defaultLocale;
   const label =
     submission.kind === 'file' && submission.filename
       ? i18n.t('pbl.v2.submission.receiptFile', { lng, filename: submission.filename })
@@ -256,6 +257,7 @@ export function buildRevisionGuidanceMessage(args: {
 }): PBLChatMessage | null {
   if (!args.instructorId) return null;
   const zh = args.language === 'zh-CN' || args.language === 'zh-TW';
+  const pt = !zh && (args.language ?? defaultLocale).toLowerCase().startsWith('pt');
   const attempt = Math.max(1, args.revisionAttempt ?? 1);
   const zhOpening =
     attempt <= 1
@@ -263,6 +265,12 @@ export function buildRevisionGuidanceMessage(args: {
       : attempt === 2
         ? '这次还需要再补一轮。'
         : '还需要继续改一下。';
+  const ptOpening =
+    attempt <= 1
+      ? 'Vamos ajustar esta versão antes de avançar.'
+      : attempt === 2
+        ? 'Ainda vale fazer mais uma rodada de ajustes.'
+        : 'Continue revisando este ponto antes de avançarmos.';
   const enOpening =
     attempt <= 1
       ? "Let's pause here before moving on."
@@ -275,11 +283,17 @@ export function buildRevisionGuidanceMessage(args: {
         '',
         '先参照上面的任务点评，把最影响下一步的一两处改稳。改好后在右侧重新提交，我再帮你看。',
       ].join('\n')
-    : [
-        enOpening,
-        '',
-        "Use the task review above to tighten the one or two points that most affect the next step. Submit the revision on the right, and I'll review it again.",
-      ].join('\n');
+    : pt
+      ? [
+          ptOpening,
+          '',
+          'Consulte a avaliação acima e ajuste os pontos principais antes de reenviar à direita.',
+        ].join('\n')
+      : [
+          enOpening,
+          '',
+          "Use the task review above to tighten the one or two points that most affect the next step. Submit the revision on the right, and I'll review it again.",
+        ].join('\n');
   return {
     id: 'msg_' + Date.now().toString(16) + Math.random().toString(16).slice(2, 6),
     agentId: args.instructorId,

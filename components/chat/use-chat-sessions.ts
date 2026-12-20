@@ -2163,6 +2163,11 @@ export function useChatSessions(options: UseChatSessionsOptions = {}) {
       const title = scene?.title || t('chat.lecture');
 
       const agentConfig = useAgentRegistry.getState().getAgent('default-1');
+      const localizedAgentName = agentConfig ? t(`settings.agentNames.${agentConfig.id}`) : '';
+      const resolvedAgentName =
+        (localizedAgentName && localizedAgentName !== `settings.agentNames.${agentConfig?.id}`
+          ? localizedAgentName
+          : agentConfig?.name) || t('settings.agentNames.default-1');
 
       // Create session with a single assistant message (all actions append parts here)
       const lectureMessage: UIMessage<ChatMessageMetadata> = {
@@ -2170,7 +2175,7 @@ export function useChatSessions(options: UseChatSessionsOptions = {}) {
         role: 'assistant',
         parts: [],
         metadata: {
-          senderName: agentConfig?.name || t('settings.agentNames.default-1'),
+          senderName: resolvedAgentName,
           senderAvatar: agentConfig?.avatar,
           originalRole: 'teacher',
           agentId: 'default-1',

@@ -211,7 +211,7 @@ describe('entry point 3 — the settings entry in the rail’s account menu', ()
 
   it('opens the model/provider dialog, mounted by the shell for the rail and the search', () => {
     const shell = read('components/workbench/workspace/WorkspaceShell.tsx');
-    expect(shell).toContain("import { SettingsDialog } from '@/components/settings'");
+    expect(shell).toContain("import('@/components/settings').then((m) => m.SettingsDialog)");
     expect(shell).toContain(
       '<SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />',
     );

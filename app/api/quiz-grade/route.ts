@@ -62,13 +62,18 @@ async function handleQuizGradePost(req: NextRequest) {
       serverManaged,
     } = await resolveModelFromRequest(req, body, 'quiz-grade');
 
-    const isZh = language === 'zh-CN';
+    const isZh = language === 'zh-CN' || language === 'zh-TW';
+    const isPt = typeof language === 'string' && language.toLowerCase().startsWith('pt');
 
     const systemPrompt = isZh
       ? `你是一位专业的教育评估专家。请根据题目和学生答案进行评分并给出简短评语。
 必须以如下 JSON 格式回复（不要包含其他内容）：
 {"score": <0到${points}的整数>, "comment": "<一两句评语>"}`
-      : `You are a professional educational assessor. Grade the student's answer and provide brief feedback.
+      : isPt
+        ? `Você é um avaliador educacional. Corrija a resposta do estudante e forneça um breve comentário em português brasileiro.
+Responda apenas no seguinte formato JSON (sem nenhum outro texto):
+{"score": <inteiro de 0 a ${points}>, "comment": "<uma ou duas frases de feedback>"}`
+        : `You are a professional educational assessor. Grade the student's answer and provide brief feedback.
 You must reply in the following JSON format only (no other content):
 {"score": <integer from 0 to ${points}>, "comment": "<one or two sentences of feedback>"}`;
 
@@ -76,7 +81,11 @@ You must reply in the following JSON format only (no other content):
       ? `题目：${question}
 满分：${points}分
 ${commentPrompt ? `评分要点：${commentPrompt}\n` : ''}学生答案：${userAnswer}`
-      : `Question: ${question}
+      : isPt
+        ? `Questão: ${question}
+Pontuação máxima: ${points} pontos
+${commentPrompt ? `Critérios de correção: ${commentPrompt}\n` : ''}Resposta do estudante: ${userAnswer}`
+        : `Question: ${question}
 Full marks: ${points} points
 ${commentPrompt ? `Grading guidance: ${commentPrompt}\n` : ''}Student answer: ${userAnswer}`;
 
@@ -111,7 +120,9 @@ ${commentPrompt ? `Grading guidance: ${commentPrompt}\n` : ''}Student answer: ${
         score: Math.round(points * 0.5),
         comment: isZh
           ? '已作答，请参考标准答案。'
-          : 'Answer received. Please refer to the standard answer.',
+          : isPt
+            ? 'Resposta registrada. Consulte a resposta padrão.'
+            : 'Answer received. Please refer to the standard answer.',
       };
     }
 

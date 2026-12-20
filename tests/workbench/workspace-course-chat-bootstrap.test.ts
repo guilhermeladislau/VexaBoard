@@ -312,7 +312,11 @@ const render = async (node: ReactNode = createElement(WorkspaceShell)) => {
   container ??= document.createElement('div');
   if (!container.parentNode) document.body.appendChild(container);
   root ??= createRoot(container);
-  await act(async () => root?.render(node));
+  await act(async () => {
+    root?.render(node);
+    // Panes the shell loads with next/dynamic resolve on a later tick.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 };
 
 function deferred<T>() {
@@ -664,6 +668,11 @@ describe('a course opened by browsing', () => {
   it('from the global search: the same', async () => {
     await withConversationA();
     await act(async () => (mocks.railProps!.onOpenSearch as () => void)());
+    // The palette is loaded with next/dynamic on first open.
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(mocks.searchProps).not.toBeNull();
+    });
     await act(async () => (mocks.searchProps!.onOpenCourse as (id: string) => void)('stage-2'));
     expect(mocks.routerPush).toHaveBeenLastCalledWith('/workspace?course=stage-2');
   });

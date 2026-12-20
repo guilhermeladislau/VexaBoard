@@ -320,6 +320,7 @@ export function ModelPicker({
   disabled,
   thinkingConfig,
   onThinkingChange,
+  hideThinkingBadge = false,
   size = 'sm',
   className,
   ariaLabel,
@@ -338,6 +339,7 @@ export function ModelPicker({
   /** 当前选中模型的思考配置（仅在传 onThinkingChange 时生效） */
   thinkingConfig?: ThinkingConfig;
   onThinkingChange?: (config: ThinkingConfig | undefined) => void;
+  hideThinkingBadge?: boolean;
   size?: 'sm' | 'md';
   className?: string;
   /** 触发器的可及名。首页工具栏传 `Provider / Model`，e2e 与读屏都依赖它。 */
@@ -388,8 +390,8 @@ export function ModelPicker({
 
   const triggerBase =
     size === 'md'
-      ? 'h-8 w-full gap-1.5 rounded-full border-border/60 bg-background px-3'
-      : 'h-7 w-full rounded-md border border-border/60 bg-background px-2.5';
+      ? 'h-9 w-full gap-1.5 rounded-[4px] border-[1.5px] border-input bg-card px-3'
+      : 'h-7 w-full rounded-[4px] border-[1.5px] border-input bg-card px-2.5';
 
   return (
     <Popover
@@ -415,8 +417,8 @@ export function ModelPicker({
             <>
               {selectedEntry && <ProviderLogo group={selectedEntry.group} className="size-4" />}
               <span className="min-w-0 flex-1 truncate text-left font-mono">{selectedLabel}</span>
-              {thinkingBadge && (
-                <span className="shrink-0 rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-semibold leading-none text-violet-700 dark:bg-violet-900/40 dark:text-violet-200">
+              {!hideThinkingBadge && thinkingBadge && (
+                <span className="shrink-0 rounded-[3px] bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
                   {thinkingBadge}
                 </span>
               )}

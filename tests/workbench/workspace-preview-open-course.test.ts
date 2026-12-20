@@ -304,7 +304,11 @@ const render = async (node: ReactNode = createElement(WorkspaceShell)) => {
   container ??= document.createElement('div');
   if (!container.parentNode) document.body.appendChild(container);
   root ??= createRoot(container);
-  await act(async () => root?.render(node));
+  await act(async () => {
+    root?.render(node);
+    // Panes the shell loads with next/dynamic resolve on a later tick.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 };
 
 beforeEach(() => {

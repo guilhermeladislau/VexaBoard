@@ -5,7 +5,7 @@ import { Box, ExternalLink, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { MONO_LOGO_PROVIDERS } from '@/lib/ai/providers';
-import { PINNED_PROVIDER_ID, PROVIDER_SIGNUP_LINKS, pickRegionalLink } from './provider-links';
+import { PROVIDER_SIGNUP_LINKS, pickRegionalLink } from './provider-links';
 
 export interface ProviderListItem {
   id: string;
@@ -46,10 +46,6 @@ export function ProviderList({
         {providers.map((provider) => {
           const configured = provider.configured;
           const active = selectedProviderId === provider.id;
-          // The promoted row (Kimi) keeps a faint primary ring, fainter than the
-          // selected row's so the two are not confused, and a link to get an API
-          // key at its end (domestic or international by the UI locale).
-          const promoted = provider.id === PINNED_PROVIDER_ID;
           const signupLinks = configured ? undefined : PROVIDER_SIGNUP_LINKS[provider.id];
           return (
             // 外链必须是 button 的兄弟节点（交互元素不可嵌套）：绝对定位覆盖在
@@ -60,20 +56,17 @@ export function ProviderList({
                 onClick={() => onSelect(provider.id)}
                 aria-pressed={active}
                 className={cn(
-                  'group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors',
+                  'group flex w-full items-center gap-2.5 rounded-[4px] px-2 py-1.5 text-left transition-colors',
                   signupLinks && 'pr-8',
                   active
-                    ? 'bg-background shadow-sm ring-1 ring-primary/60'
-                    : cn(
-                        'hover:bg-background/60',
-                        promoted && 'bg-primary/[0.04] ring-1 ring-primary/25',
-                      ),
+                    ? 'bg-accent text-foreground'
+                    : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                 )}
               >
                 <span
                   className={cn(
-                    'flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full transition-colors',
-                    active ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
+                    'flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-[4px] transition-colors',
+                    active ? 'bg-background/70 text-foreground' : 'bg-muted/80 text-muted-foreground',
                   )}
                 >
                   {provider.icon ? (
@@ -95,17 +88,17 @@ export function ProviderList({
                 <span className="min-w-0 flex-1">
                   <span
                     className={cn(
-                      'block truncate text-xs leading-tight',
-                      active ? 'font-medium text-foreground' : 'text-muted-foreground',
+                      'block truncate text-[13px] leading-tight',
+                      active ? 'font-semibold text-foreground' : 'font-medium text-foreground/85',
                     )}
                   >
                     {provider.name}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <span
                       className={cn(
-                        'size-1 rounded-full',
-                        configured ? 'bg-emerald-500' : 'bg-muted-foreground/40',
+                        'size-1.5 rounded-full',
+                        configured ? 'bg-emerald-600 dark:bg-emerald-400' : 'bg-muted-foreground/35',
                       )}
                     />
                     {configured

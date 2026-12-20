@@ -625,6 +625,33 @@ export function parseModelConfig(
   return parsed.data;
 }
 
+function resolveModelConfigPath(
+  env: ConfigEnv = process.env,
+  cwd: string = process.cwd(),
+): { file: string; explicit: string | undefined } {
+  const explicit = env.OPENMAIC_CONFIG?.trim();
+  return {
+    file: path.resolve(cwd, explicit || DEFAULT_MODEL_CONFIG_FILE),
+    explicit: explicit || undefined,
+  };
+}
+
+/**
+ * Current modification timestamp (ms) of the resolved `openmaic.yml` file, or
+ * `null` when the file is absent or unreadable.
+ */
+export function modelConfigFileMtimeMs(
+  env: ConfigEnv = process.env,
+  cwd: string = process.cwd(),
+): number | null {
+  const { file } = resolveModelConfigPath(env, cwd);
+  try {
+    return fs.statSync(/* turbopackIgnore: true */ file).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reads the operator's model configuration. `OPENMAIC_CONFIG` names the file
  * explicitly and must then exist; otherwise `openmaic.yml` in the working
@@ -634,8 +661,7 @@ export function loadModelConfigFile(
   env: ConfigEnv = process.env,
   cwd: string = process.cwd(),
 ): ModelConfigFile | null {
-  const explicit = env.OPENMAIC_CONFIG?.trim();
-  const file = path.resolve(cwd, explicit || DEFAULT_MODEL_CONFIG_FILE);
+  const { file, explicit } = resolveModelConfigPath(env, cwd);
   if (!fs.existsSync(/* turbopackIgnore: true */ file)) {
     if (explicit)
       throw new ModelConfigError(file, ['OPENMAIC_CONFIG points at a file that does not exist']);

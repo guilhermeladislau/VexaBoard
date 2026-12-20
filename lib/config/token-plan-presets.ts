@@ -322,7 +322,7 @@ export const TOKEN_PLAN_PRESETS: TokenPlanPreset[] = [
     // may not include every model below — those simply error at generation, no
     // silent pruning.
     id: 'volcengine-ark',
-    name: '火山方舟 Agent Plan',
+    name: 'Volcengine Ark Agent Plan',
     websiteUrl: 'https://console.volcengine.com/ark',
     apiKeyPlaceholder: 'ark-...',
     icon: '/logos/volcengine.svg',

@@ -5,6 +5,7 @@
  * tested without a DOM.
  */
 import { isOfficialWebSearchBaseUrl } from '@/lib/web-search/constants';
+import { resolveASRProviderName, resolveTTSProviderName } from '@/lib/audio/provider-display';
 import type { SlotCapability } from '@/lib/config/model-slots';
 
 import {
@@ -467,6 +468,22 @@ export function providerLabel(
     if (metadata?.nameKey) {
       const name = t(metadata.nameKey);
       if (name !== metadata.nameKey) return name;
+    }
+    const ttsRegistryId = provider.capabilities.tts?.registryId;
+    if (ttsRegistryId) {
+      const ttsName = resolveTTSProviderName(ttsRegistryId, t, '');
+      if (ttsName) return ttsName;
+    }
+    const asrRegistryId = provider.capabilities.asr?.registryId;
+    if (asrRegistryId) {
+      const asrName = resolveASRProviderName(asrRegistryId, t, '');
+      if (asrName) return asrName;
+    }
+    const chatRegistryId = provider.capabilities.chat?.registryId;
+    if (chatRegistryId) {
+      const chatKey = `settings.providerNames.${chatRegistryId}`;
+      const chatName = t(chatKey);
+      if (chatName && chatName !== chatKey) return chatName;
     }
   }
   return provider && provider.preset === providerId ? provider.presetName : providerId;

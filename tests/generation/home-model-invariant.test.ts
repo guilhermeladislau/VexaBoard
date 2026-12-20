@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ClassicHomePage } from '@/app/classic-home';
+import { ClassicHomePage } from '@/app/classic-home-content';
 import { ThemeProvider } from '@/lib/hooks/use-theme';
 import { modelSettingsClient } from '@/lib/model-settings/client';
 import { useAgentRegistry } from '@/lib/orchestration/registry/store';

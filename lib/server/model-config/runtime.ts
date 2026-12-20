@@ -17,7 +17,7 @@ import type { LlmStage } from '@/lib/server/model-routes';
 import type { OwnerAuthRequest } from '@/lib/server/identity/types';
 
 import { loadDeploymentLayer, type DeploymentLayer } from './deployment-layer';
-import type { ModelConfigFile } from './openmaic-yml';
+import { modelConfigFileMtimeMs, type ModelConfigFile } from './openmaic-yml';
 import {
   resolveModelReference,
   resolveSlot,
@@ -31,32 +31,69 @@ import {
 
 const log = createLogger('ModelConfig');
 
-const STATE_KEY = Symbol.for('openmaic.model-config.deployment');
-const globalState = globalThis as typeof globalThis & { [STATE_KEY]?: DeploymentLayer };
+interface DeploymentCacheMeta {
+  mtimeMs: number | null;
+  pinnedForTests?: boolean;
+}
 
-/**
- * The deployment layer, loaded on first use and kept for
- * the life of the process (openmaic.yml applies on restart). Startup calls
- * this so that a broken deployment file stops the server
- * before it serves anything, and prints the notices once.
- */
-export function deploymentConfig(): DeploymentLayer {
-  const cached = globalState[STATE_KEY];
-  if (cached) return cached;
-  const loaded = loadDeploymentLayer();
-  for (const notice of loaded.notices) {
+const STATE_KEY = Symbol.for('openmaic.model-config.deployment');
+const META_KEY = Symbol.for('openmaic.model-config.deployment.meta');
+const globalState = globalThis as typeof globalThis & {
+  [STATE_KEY]?: DeploymentLayer;
+  [META_KEY]?: DeploymentCacheMeta;
+};
+
+function logDeploymentNotices(notices: readonly string[]): void {
+  for (const notice of notices) {
     // Operators need the migration diagnostic even when warnings are suppressed.
     if (notice.startsWith(PROVIDER_MIGRATION_NOTICE)) log.error(notice);
     else log.warn(notice);
   }
-  globalState[STATE_KEY] = loaded;
-  return loaded;
+}
+
+/**
+ * The deployment layer, loaded on first use and automatically reloaded
+ * whenever the resolved `openmaic.yml` file's modification timestamp changes.
+ * Keeps `DeploymentLayer` directly at `STATE_KEY` for HMR compatibility.
+ */
+export function deploymentConfig(): DeploymentLayer {
+  const cached = globalState[STATE_KEY];
+  const meta = globalState[META_KEY];
+  if (cached && meta?.pinnedForTests) return cached;
+
+  const currentMtime = modelConfigFileMtimeMs();
+  if (cached && meta && meta.mtimeMs === currentMtime) return cached;
+
+  if (!cached) {
+    const loaded = loadDeploymentLayer();
+    logDeploymentNotices(loaded.notices);
+    globalState[STATE_KEY] = loaded;
+    globalState[META_KEY] = { mtimeMs: currentMtime };
+    return loaded;
+  }
+
+  try {
+    const loaded = loadDeploymentLayer();
+    logDeploymentNotices(loaded.notices);
+    globalState[STATE_KEY] = loaded;
+    globalState[META_KEY] = { mtimeMs: currentMtime };
+    return loaded;
+  } catch (error) {
+    log.warn('Failed to reload openmaic.yml after file change; keeping previous config:', error);
+    globalState[META_KEY] = { mtimeMs: currentMtime };
+    return cached;
+  }
 }
 
 /** Replace (or, with undefined, forget) the loaded deployment configuration. */
 export function setDeploymentConfigForTests(config?: DeploymentLayer): void {
-  if (config) globalState[STATE_KEY] = config;
-  else delete globalState[STATE_KEY];
+  if (config) {
+    globalState[STATE_KEY] = config;
+    globalState[META_KEY] = { mtimeMs: null, pinnedForTests: true };
+  } else {
+    delete globalState[STATE_KEY];
+    delete globalState[META_KEY];
+  }
 }
 
 /** Whether users may add providers, keys and token plans of their own (`allowUserKeys`, default true). */

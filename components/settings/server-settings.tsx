@@ -124,7 +124,7 @@ export function ServerConfiguredNotice({
   const { t } = useI18n();
   return (
     <div
-      className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300"
+      className="rounded-[4px] bg-muted px-3 py-2 text-[13px] text-muted-foreground"
       data-server-configured-notice=""
     >
       {t('settings.serverConfiguredNotice')}

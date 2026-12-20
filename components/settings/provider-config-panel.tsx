@@ -23,10 +23,6 @@ import {
   Zap,
   Settings2,
   Trash2,
-  Sparkles,
-  Wrench,
-  FileText,
-  Send,
   Download,
   ExternalLink,
 } from 'lucide-react';
@@ -413,62 +409,39 @@ export function ProviderConfigPanel({ view, apply, entry }: ServicePanelProps) {
           </div>
         )}
 
-        <div className="space-y-1.5">
+        <div className="divide-y divide-border border-y border-border">
           {models.map((model, index) => {
+            const specs: string[] = [];
+            if (model.contextWindow) {
+              specs.push(`${formatContextWindow(model.contextWindow)} ctx`);
+            }
+            if (model.outputWindow) {
+              specs.push(`${formatContextWindow(model.outputWindow)} out`);
+            }
             return (
               <div
                 key={model.id}
-                className="flex items-center justify-between p-3 rounded-lg border border-border/50 bg-card"
+                className="flex items-center justify-between gap-3 py-2.5"
               >
-                <div className="flex-1">
-                  <div className="font-mono text-sm font-medium mb-1.5">{model.name}</div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {/* Capabilities */}
-                    <div className="flex items-center gap-1">
-                      {model.capabilities?.vision && (
-                        <div title={t('settings.capabilities.vision')}>
-                          <Sparkles className="h-3 w-3" />
-                        </div>
-                      )}
-                      {model.capabilities?.tools && (
-                        <div title={t('settings.capabilities.tools')}>
-                          <Wrench className="h-3 w-3" />
-                        </div>
-                      )}
-                      {model.capabilities?.streaming && (
-                        <div title={t('settings.capabilities.streaming')}>
-                          <Zap className="h-3 w-3" />
-                        </div>
-                      )}
-                    </div>
-                    {/* Context Window */}
-                    {model.contextWindow && (
-                      <span className="flex items-center gap-0.5">
-                        <FileText className="h-3 w-3" />
-                        <span className="text-[10px]">
-                          {formatContextWindow(model.contextWindow)}
-                        </span>
-                      </span>
-                    )}
-                    {/* Output Window */}
-                    {model.outputWindow && (
-                      <span className="flex items-center gap-0.5">
-                        <Send className="h-3 w-3" />
-                        <span className="text-[10px]">
-                          {formatContextWindow(model.outputWindow)}
-                        </span>
-                      </span>
-                    )}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-mono text-[13.5px] font-medium text-foreground">
+                    {model.name}
                   </div>
                 </div>
 
+                {specs.length > 0 && (
+                  <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
+                    {specs.join(' · ')}
+                  </span>
+                )}
+
                 {/* Edit/Delete Buttons — only for the workspace's own services */}
                 {editable && (
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="h-8 px-2"
+                      className="h-7 px-2"
                       onClick={() => setEditing({ index, id: model.id })}
                       title={t('settings.editModel')}
                       aria-label={`${t('settings.editModel')} ${model.id}`}
@@ -476,9 +449,9 @@ export function ProviderConfigPanel({ view, apply, entry }: ServicePanelProps) {
                       <Settings2 className="h-3.5 w-3.5" />
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="h-8 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      className="h-7 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() =>
                         void saveModels(
                           models.map((entryModel) => entryModel.id).filter((_, i) => i !== index),

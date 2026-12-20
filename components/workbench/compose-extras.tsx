@@ -18,7 +18,12 @@ import {
   WorkbenchMaterialUploadError,
   type WorkbenchMaterial,
 } from '@/lib/workbench/session-store';
-import { skillTitle, useAgentSkills, type AgentSkillInfo } from '@/lib/workbench/agent-skills';
+import {
+  skillDescription,
+  skillTitle,
+  useAgentSkills,
+  type AgentSkillInfo,
+} from '@/lib/workbench/agent-skills';
 import {
   createMaterialUploadIdentityGate,
   MAX_COMPOSER_MATERIALS,
@@ -101,6 +106,7 @@ export function SkillSlashMenu({
         // The row leads with the display name, so typing THAT has to find the row
         // — in whichever language it is currently reading in.
         (skillTitle(s, t) ?? '').toLowerCase().includes(filter.toLowerCase()) ||
+        skillDescription(s, t).toLowerCase().includes(filter.toLowerCase()) ||
         (s.title ?? '').toLowerCase().includes(filter.toLowerCase()),
     );
 
@@ -266,7 +272,7 @@ export function SkillSlashMenu({
                             </span>
                           </span>
                           <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-                            {skill.description}
+                            {skillDescription(skill, t)}
                           </span>
                         </button>
                       </li>

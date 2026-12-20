@@ -37,33 +37,20 @@
 /* ── Tokens ──────────────────────────────────────────────────────────────
    Slate ramp + brand violet, matching the rest of the product. */
 .ws-root {
-  --ws-canvas-top: #f8f9fb;
-  --ws-canvas-bottom: #f2f4f8;
-  --ws-rail: rgba(255, 255, 255, 0.86);
-  --ws-surface: rgba(255, 255, 255, 0.94);
+  --ws-canvas-top: #fbfaf7;
+  --ws-canvas-bottom: #fbfaf7;
+  --ws-rail: #1c2026;
+  --ws-surface: #fbfaf7;
 
-  /* The ink ramp, re-cut. Every step used to sit within one slate shade of its
-     neighbour, so the rail read as one grey band: the counts (slate-300) came
-     out at 1.5:1 on the rail and the section labels and metadata (slate-400) at
-     2.5:1 — below AA, which is why nothing announced itself. Each step is now a
-     full role with a ratio to defend, measured against the rail's own blended
-     background (#fbfcfd), not against pure white:
+  --ws-ink: #18181b;
+  --ws-ink-soft: #3f3f46;
+  --ws-ink-mute: #57534e;
+  --ws-ink-faint: #8a857b;
 
-       ink    16.5:1  course names, folder names, the active row
-       soft   10.0:1  chat names, section labels — legible, still not black
-       mute    4.7:1  metadata, counts, glyphs, buttons at rest (AA)
-       faint   2.5:1  DECORATION ONLY — separators, rules. Never text.
-
-     The palette is unchanged: these are all slate steps, just further apart. */
-  --ws-ink: #0f172a; /* slate-900 */
-  --ws-ink-soft: #334155; /* slate-700 */
-  --ws-ink-mute: #64748b; /* slate-500 */
-  --ws-ink-faint: #94a3b8; /* slate-400 */
-
-  --ws-line: rgba(15, 23, 42, 0.11);
-  --ws-line-soft: rgba(15, 23, 42, 0.065);
-  --ws-tint: rgba(15, 23, 42, 0.055);
-  --ws-tint-strong: rgba(15, 23, 42, 0.09);
+  --ws-line: #e5e2d9;
+  --ws-line-soft: #ece9e0;
+  --ws-tint: #f1efe8;
+  --ws-tint-strong: #e7e4db;
 
   /* The `@` course menu's row, and how many of them its window shows.
      The window is a WHOLE NUMBER of rows so the resting state never cuts one in
@@ -72,122 +59,65 @@
   --ws-cmenu-row-h: 30px;
   --ws-cmenu-rows: 8;
 
-  /* ── The rail's row template ────────────────────────────────────────────
-     A name in this rail starts at the row's own 8px padding. That is the whole
-     rule, and it is why the tree finally reads as flush with the panel: an empty
-     leading slot reserved on every row (so that a folder's chevron would have a
-     column of its own) pushed all 139 names inward and made the column look
-     indented from nothing. Before that it was worse — five numbers reached a
-     nested name: 8px padding, a 16px slot, an 8px gap, a 14px nest margin, 6px
-     of nest padding and a 1px guide line, 51px in at 21px per level.
-
-       LEAD (+GAP)  a glyph slot for the ONLY row kind that has a glyph: a
-                    folder. Its name therefore sits one glyph in, and that offset
-                    IS the hierarchy. Courses, chats and pager rows carry no
-                    leading element, so their names sit at the panel edge.
-       INDENT       the ONE nesting step, as a margin and nothing else. Folders
-                    do not nest inside folders, so it is applied exactly once.
-
-     They are tokens because this list will grow row kinds (favourites,
-     recents), and a value written twice is the next misalignment. */
   --ws-tree-indent: 12px;
-  /* One row height for BOTH tabs. A chat row and a course row are the same kind
-     of object — a single line you scan — so switching tabs must not reflow the
-     column. Depth is carried by whitespace alone (no rule, no guide line, no
-     card), and this is the whitespace. */
-  --ws-tree-row-h: 32px;
-  /* A leading GLYPH slot, for the rows that actually have a glyph: a folder.
-     Rows without one (courses, chats, pagers) do not reserve it — an empty slot
-     on every row is what pushed the whole tree right of the panel's own edge.
-     16px box + 8px of air, stated once. */
+  --ws-tree-row-h: 36px;
   --ws-tree-lead: 16px;
   --ws-tree-lead-gap: 8px;
 
-  /* THE height of a pane header, for every pane. It is a token rather than a
-     number in each rule because the two headers' bottom hairlines have to be
-     ONE line across the seam: the conversation's header and the classroom's
-     header are different objects (a title and a status word; a tab strip and a
-     button) and the moment either owns its own height they drift apart by a
-     pixel or two and the hairline visibly steps at the seam — which is exactly
-     what happened while the chat header sat at 44px and the classroom's at 42.
-     The value is the classroom's, because that one is DERIVED: 6px of strip
-     inset + a 31px tab + the 5px tail that joins the selected tab to the pane
-     below it. Change it here and both panes move together. */
   --ws-pane-head-h: 42px;
 
   /* Floating menus sit OVER the tree, so they are opaque where the rail is
      translucent: a popover you can read the list through is not a popover. */
   --ws-raised: #ffffff;
 
-  --ws-accent: #1d4ed8;
-  --ws-accent-thread: rgba(29, 78, 216, 0.3);
-  --ws-accent-wash: rgba(29, 78, 216, 0.08);
+  --ws-accent: #166534;
+  --ws-accent-thread: #166534;
+  --ws-accent-wash: rgba(22, 101, 52, 0.1);
 
-  --ws-live: #10b981;
-  --ws-fail: #e11d48;
+  --ws-live: #15803d;
+  --ws-fail: #b91c1c;
 
   --ws-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
-  --ws-lift:
-    0 1px 1px rgba(15, 23, 42, 0.035), 0 3px 6px -2px rgba(15, 23, 42, 0.04),
-    0 10px 20px -8px rgba(15, 23, 42, 0.05), 0 24px 44px -22px rgba(15, 23, 42, 0.065);
-  --ws-lift-focus:
-    0 0 0 1px var(--ws-accent-thread), 0 0 0 4px var(--ws-accent-wash),
-    0 2px 4px -1px rgba(15, 23, 42, 0.04), 0 8px 16px -4px rgba(15, 23, 42, 0.055),
-    0 22px 40px -14px rgba(15, 23, 42, 0.08);
-  --ws-lift-sm:
-    0 1px 1px rgba(15, 23, 42, 0.03), 0 2px 4px -1px rgba(15, 23, 42, 0.035),
-    0 6px 12px -6px rgba(15, 23, 42, 0.045);
-  --ws-lift-sm-hover:
-    0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 8px -2px rgba(15, 23, 42, 0.055),
-    0 10px 18px -8px rgba(15, 23, 42, 0.06);
+  --ws-lift: 0 1px 2px rgba(24, 24, 27, 0.06);
+  --ws-lift-focus: 0 0 0 2px var(--ws-accent);
+  --ws-lift-sm: 0 1px 1px rgba(24, 24, 27, 0.05);
+  --ws-lift-sm-hover: 0 1px 3px rgba(24, 24, 27, 0.1);
 
   --ws-grain: none;
 
-  background: linear-gradient(180deg, var(--ws-canvas-top) 0%, var(--ws-canvas-bottom) 100%);
+  background: var(--ws-canvas-top);
   color: var(--ws-ink);
 }
 
 .dark .ws-root {
-  --ws-canvas-top: #0b0f17;
-  --ws-canvas-bottom: #111827;
-  --ws-rail: rgba(15, 23, 42, 0.78);
-  --ws-surface: rgba(17, 24, 39, 0.88);
+  --ws-canvas-top: #14181f;
+  --ws-canvas-bottom: #14181f;
+  --ws-rail: #101319;
+  --ws-surface: #14181f;
 
-  /* Dark's ramp was already the better of the two — it cleared AA at every step
-     that carries text — so it is lifted only at the top and the bottom, to keep
-     the ROLES the same distance apart in both themes:
+  --ws-ink: #eef0f4;
+  --ws-ink-soft: #cfd6e0;
+  --ws-ink-mute: #9aa3b2;
+  --ws-ink-faint: #677080;
 
-       ink    16.8:1  soft  11.7:1  mute  6.8:1  faint  3.6:1 (decoration)
+  --ws-line: #262e3b;
+  --ws-line-soft: #1f2632;
+  --ws-tint: rgba(238, 240, 244, 0.055);
+  --ws-tint-strong: rgba(238, 240, 244, 0.1);
 
-     Everything dark gains from this pass it gains from usage, not from the
-     ramp: counts and labels moved off `faint`, and the rail's buttons stopped
-     resting at 45% opacity. */
-  --ws-ink: #f8fafc; /* slate-50  */
-  --ws-ink-soft: #cbd5e1; /* slate-300 */
-  --ws-ink-mute: #94a3b8; /* slate-400 */
-  --ws-ink-faint: #64748b; /* slate-500 — decoration only */
+  --ws-raised: #1e242e;
 
-  --ws-line: rgba(255, 255, 255, 0.12);
-  --ws-line-soft: rgba(255, 255, 255, 0.07);
-  --ws-tint: rgba(255, 255, 255, 0.06);
-  --ws-tint-strong: rgba(255, 255, 255, 0.1);
+  --ws-accent: #22c55e;
+  --ws-accent-thread: #22c55e;
+  --ws-accent-wash: rgba(34, 197, 94, 0.14);
+  --ws-live: #22c55e;
+  --ws-fail: #ef4444;
 
-  --ws-raised: #1e293b; /* slate-800 — one step above the slate-900 canvas */
-
-  --ws-accent: #60a5fa;
-  --ws-accent-thread: rgba(96, 165, 250, 0.34);
-  --ws-accent-wash: rgba(96, 165, 250, 0.1);
-
-  --ws-lift:
-    0 1px 1px rgba(0, 0, 0, 0.3), 0 4px 10px -3px rgba(0, 0, 0, 0.32),
-    0 14px 28px -12px rgba(0, 0, 0, 0.38), 0 30px 54px -26px rgba(0, 0, 0, 0.44);
-  --ws-lift-focus:
-    0 0 0 1px var(--ws-accent-thread), 0 0 0 4px var(--ws-accent-wash),
-    0 2px 4px -1px rgba(0, 0, 0, 0.3), 0 10px 20px -5px rgba(0, 0, 0, 0.36),
-    0 26px 48px -16px rgba(0, 0, 0, 0.44);
-  --ws-lift-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.34);
-  --ws-lift-sm-hover: 0 2px 4px rgba(0, 0, 0, 0.34), 0 8px 16px -6px rgba(0, 0, 0, 0.4);
+  --ws-lift: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --ws-lift-focus: 0 0 0 2px var(--ws-accent);
+  --ws-lift-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --ws-lift-sm-hover: 0 2px 4px rgba(0, 0, 0, 0.36);
 
   --ws-grain: none;
 }
@@ -205,62 +135,59 @@
    centre: a light whose brightest point falls on empty space is a light
    pointing at nothing. */
 .ws-canvas {
-  background-image: radial-gradient(
-    48% 28% at 50% 45%,
-    rgba(255, 255, 255, 0.9),
-    rgba(255, 255, 255, 0) 74%
-  );
-  background-repeat: no-repeat;
-  background-size: 100% 100dvh;
-  background-position: top center;
+  background-color: var(--ws-canvas-top);
+  background-image: none;
 }
 
 .dark .ws-canvas {
-  background-image: radial-gradient(
-    48% 28% at 50% 45%,
-    rgba(30, 41, 59, 0.35),
-    rgba(30, 41, 59, 0) 74%
-  );
+  background-color: var(--ws-canvas-top);
+  background-image: none;
 }
 
 .ws-rail {
+  --ws-ink: #eceff3;
+  --ws-ink-soft: #cdd3dc;
+  --ws-ink-mute: #8e98a6;
+  --ws-ink-faint: #626c7a;
+  --ws-line: rgba(255, 255, 255, 0.09);
+  --ws-line-soft: rgba(255, 255, 255, 0.06);
+  --ws-tint: rgba(255, 255, 255, 0.07);
+  --ws-tint-strong: rgba(255, 255, 255, 0.11);
+  --ws-surface: #252b34;
+  --ws-raised: #1e242c;
+  --ws-accent: #4ade80;
+  --ws-accent-thread: #4ade80;
+  --ws-accent-wash: rgba(74, 222, 128, 0.16);
   background-color: var(--ws-rail);
   background-image: none;
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: inset -1px 0 0 0 var(--ws-line-soft);
+  color: var(--ws-ink);
+  box-shadow: inset -1px 0 0 0 #12151a;
 }
 
-/* ── Type ────────────────────────────────────────────────────────────────
-   Same Inter stack as the rest of the product; the change is that the hero is
-   now set at headline size with headline tracking instead of at body size. */
+/* ── Type ──────────────────────────────────────────────────────────────── */
 .ws-display {
-  font-size: clamp(26px, 2.7vw, 33px);
-  font-weight: 600;
-  line-height: 1.22;
-  letter-spacing: -0.021em;
+  font-family: var(--font-sans);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   color: var(--ws-ink);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 .ws-subtitle {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
-  letter-spacing: 0.005em;
   color: var(--ws-ink-mute);
 }
 
-/* Section labels. Wider tracking is what makes 10px read as a label rather
-   than as a very small heading — and 10px uppercase needs MORE contrast than
-   body text, not less, so the label sits at `soft` while its size and case do
-   the work of saying "this is a heading, not a row". */
+/* Section labels: sentence case, clear weight rather than tracked ALL-CAPS. */
 .ws-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.145em;
+  line-height: 1.2;
+  text-transform: none;
+  letter-spacing: -0.005em;
   color: var(--ws-ink-soft);
 }
 
@@ -352,10 +279,10 @@
 }
 
 .ws-chat-name {
-  font-size: 13px;
-  font-weight: 450;
-  line-height: 1.2;
-  letter-spacing: 0.002em;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
   color: var(--ws-ink-soft);
 }
 
@@ -379,9 +306,8 @@
 }
 
 .ws-new:hover {
-  border-color: rgba(15, 23, 42, 0.16);
+  border-color: rgba(23, 28, 36, 0.22);
   color: var(--ws-ink);
-  transform: translateY(-1px);
   box-shadow: var(--ws-lift-sm-hover);
 }
 
@@ -472,29 +398,25 @@
    through ProLaunchPanel's existing `workspace` variant, so `/` is untouched. */
 .ws-composer {
   background-color: var(--ws-surface);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
   border: 1px solid var(--ws-line);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: var(--ws-lift);
   transition:
-    border-color 220ms var(--ws-ease),
-    box-shadow 260ms var(--ws-ease),
-    transform 260ms var(--ws-ease);
+    border-color 180ms var(--ws-ease),
+    box-shadow 200ms var(--ws-ease);
 }
 
 .ws-composer:hover {
-  border-color: rgba(15, 23, 42, 0.15);
+  border-color: rgba(28, 25, 23, 0.2);
 }
 
 .dark .ws-composer:hover {
-  border-color: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 250, 240, 0.18);
 }
 
 .ws-composer:focus-within {
-  border-color: transparent;
+  border-color: var(--ws-accent-thread);
   box-shadow: var(--ws-lift-focus);
-  transform: translateY(-1px);
 }
 
 .ws-composer .composer-input {
@@ -655,15 +577,12 @@
    origin. Below `md` the compact exit bar takes 48px off the column, and
    `--ws-home-chrome` gives it back so the group does not sit lower there. */
 .ws-home-first {
-  --ws-home-pad: clamp(24px, 4vh, 48px);
-  /* Ordinary section spacing, in tens of pixels. This is the whole gap between
-     the composer and the discover head now — the feed follows the composer
-     rather than waiting a screen for it. */
-  --ws-home-gap: clamp(48px, 7vh, 88px);
+  --ws-home-pad: clamp(18px, 3vh, 32px);
+  --ws-home-gap: clamp(28px, 4vh, 44px);
 
   display: flex;
   flex-direction: column;
-  padding-top: max(var(--ws-home-pad), calc(48vh - 127px - var(--ws-home-chrome, 0px) / 2));
+  padding-top: var(--ws-home-pad);
   padding-bottom: var(--ws-home-gap);
 }
 
@@ -1842,89 +1761,75 @@
 /* The canvas: three soft pools of the brand's light (violet behind the hero,
    lavender low right, a cool blue low left) over the slate base. */
 .ws-root .ws-canvas {
-  background-color: #f8f9fb;
-  background-image: radial-gradient(
-    880px 420px at 50% 20%,
-    rgba(255, 255, 255, 0.9),
-    transparent 72%
-  );
-  background-repeat: no-repeat;
-  background-size: auto;
-  background-attachment: local;
+  background-color: var(--ws-canvas-top);
+  background-image: none;
 }
 
 .dark .ws-root .ws-canvas {
-  background-color: #0b0f17;
-  background-image: radial-gradient(
-    880px 420px at 50% 20%,
-    rgba(30, 41, 59, 0.38),
-    transparent 72%
-  );
+  background-color: var(--ws-canvas-top);
+  background-image: none;
 }
 
-/* The phone's bar (`WorkspaceMobileBar`) is the top of the same canvas. */
+/* The phone's bar (`WorkspaceMobileBar`) sits cleanly above the workspace. */
 .ws-root .ws-mobile-bar {
-  background-color: #f8f9fb;
-  background-image: radial-gradient(
-    880px 420px at 50% 20%,
-    rgba(255, 255, 255, 0.9),
-    transparent 72%
-  );
-  background-repeat: no-repeat;
-  background-size: 100vw 100dvh;
-  background-position: top center;
+  background-color: var(--ws-surface);
+  background-image: none;
+  border-bottom: 1px solid var(--ws-line);
 }
 
 .dark .ws-root .ws-mobile-bar {
-  background-color: #0b0f17;
-  background-image: radial-gradient(
-    880px 420px at 50% 20%,
-    rgba(30, 41, 59, 0.38),
-    transparent 72%
-  );
+  background-color: var(--ws-surface);
+  background-image: none;
+  border-bottom: 1px solid var(--ws-line);
 }
 
 /* ── Rail ── */
 .ws-root .ws-rail {
-  background-color: rgba(255, 255, 255, 0.88);
+  background-color: var(--ws-rail);
   background-image: none;
-  box-shadow: inset -1px 0 0 0 rgba(15, 23, 42, 0.08);
+  box-shadow: inset -1px 0 0 0 #12151a;
 }
 
 .dark .ws-root .ws-rail {
-  background-color: rgba(15, 23, 42, 0.84);
-  box-shadow: inset -1px 0 0 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--ws-rail);
+  box-shadow: inset -1px 0 0 0 #1d232e;
 }
 
-.ws-root .ws-new {
-  background-color: #ffffff;
-  border-color: rgba(15, 23, 42, 0.1);
-  color: var(--ws-ink);
+.ws-root .ws-rail .ws-new {
+  background-color: #166534;
+  border: 0;
+  border-radius: 4px;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: none;
 }
 
-.ws-root .ws-new:hover {
-  border-color: rgba(15, 23, 42, 0.22);
+.ws-root .ws-rail .ws-new:hover {
+  background-color: #14532d;
+  color: #ffffff;
   transform: none;
 }
 
-.dark .ws-root .ws-new {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.1);
+.ws-root .ws-rail .ws-new:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .ws-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: 4px;
   font-size: 13.5px;
+  font-weight: 500;
   color: var(--ws-ink-soft);
   text-align: left;
   transition:
-    background-color 160ms var(--ws-ease),
-    color 160ms var(--ws-ease);
+    background-color 140ms var(--ws-ease),
+    color 140ms var(--ws-ease);
 }
 
 .ws-nav-item svg {
@@ -1937,44 +1842,41 @@
 }
 
 .ws-rail[data-variant='drawer'] .ws-new {
-  background: transparent;
-  border-color: transparent;
+  background-color: #166534;
+  border: 0;
+  color: #ffffff;
   box-shadow: none;
 }
 
 .ws-rail[data-variant='drawer'] .ws-new:hover {
-  background: var(--ws-tint);
+  background-color: #14532d;
   transform: none;
   box-shadow: none;
 }
 
 .ws-rail[data-variant='drawer'] .ws-new svg {
-  color: var(--ws-ink-mute);
+  color: #ffffff;
 }
 
-/* The current page, told apart by ink and weight rather than by a second filled
-   box of nearly the same shade as the one above it. */
 .ws-rail[data-variant='drawer'] .ws-nav-item[aria-current='page'] {
-  background: transparent;
-  color: var(--ws-accent);
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
   font-weight: 600;
 }
 
 .ws-rail[data-variant='drawer'] .ws-nav-item[aria-current='page'] svg {
-  color: var(--ws-accent);
+  color: #ffffff;
 }
 
 .ws-nav-item[aria-current='page'] {
-  background: #fff;
-  color: var(--ws-ink);
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
   font-weight: 600;
-  box-shadow:
-    0 1px 2px rgba(25, 25, 60, 0.05),
-    0 1px 1px rgba(25, 25, 60, 0.03);
+  box-shadow: none;
 }
 
 .ws-nav-item[aria-current='page'] svg {
-  color: var(--ws-accent);
+  color: #ffffff;
 }
 
 .dark .ws-nav-item:hover {
@@ -1982,13 +1884,14 @@
 }
 
 .dark .ws-nav-item[aria-current='page'] {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.11);
   box-shadow: none;
 }
 
 .ws-nav-item:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 1px var(--ws-accent-thread);
+  outline: 2px solid #4ade80;
+  outline-offset: -2px;
+  box-shadow: none;
 }
 
 .ws-nav-tag {
@@ -2006,13 +1909,13 @@
 }
 
 .ws-root .ws-mini-btn.ws-mini-on {
-  background: #fff;
-  color: var(--ws-accent);
-  box-shadow: 0 1px 2px rgba(25, 25, 60, 0.06);
+  background: rgba(255, 255, 255, 0.16);
+  color: #4ade80;
+  box-shadow: none;
 }
 
 .dark .ws-root .ws-mini-btn.ws-mini-on {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .ws-mini-accent {
@@ -2366,9 +2269,10 @@
 
 /* ── Pages in the main area (my courses, host pages) ── */
 .ws-page-title {
-  font-size: 26px;
+  font-family: var(--font-sans);
+  font-size: 21px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--ws-ink);
 }
 
@@ -2379,12 +2283,11 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border-radius: 11px;
+  border-radius: 6px;
   border: 1px solid var(--ws-line);
-  background: #fff;
-  font-size: 13.5px;
+  background: var(--ws-surface);
+  font-size: 14px;
   color: var(--ws-ink-mute);
-  box-shadow: 0 1px 2px rgba(25, 25, 60, 0.04);
 }
 
 /* A phone gives the page's search its own row (see My courses' toolbar). */
@@ -3054,4 +2957,210 @@
   .ws-classroom-pane .classroom-pane-loading-speech {
     display: none;
   }
+}
+
+/* ── Borderless Single-Surface Study Chrome ───────────────────────────── */
+.ws-app-topbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 28px 0 18px;
+  background-color: transparent;
+  border-bottom: 1px solid var(--ws-line);
+}
+
+.ws-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 4px;
+  border: 0;
+  background-color: #166534;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms var(--ws-ease);
+}
+
+.ws-btn-primary:hover:not(:disabled) {
+  background-color: #14532d;
+}
+
+.ws-btn-primary:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+.ws-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ws-btn-quiet,
+.ws-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 4px;
+  border: 0;
+  background-color: #efede6;
+  color: #18181b;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms var(--ws-ease);
+}
+
+.ws-btn-quiet:hover:not(:disabled),
+.ws-btn-secondary:hover:not(:disabled) {
+  background-color: #e4e1d7;
+}
+
+.dark .ws-btn-quiet,
+.dark .ws-btn-secondary {
+  background-color: #232a36;
+  color: #eef0f4;
+}
+
+.dark .ws-btn-quiet:hover:not(:disabled),
+.dark .ws-btn-secondary:hover:not(:disabled) {
+  background-color: #2d3645;
+}
+
+.ws-btn-quiet:focus-visible,
+.ws-btn-secondary:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+.ws-btn-quiet:disabled,
+.ws-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ws-field-input {
+  width: 100%;
+  border-radius: 4px;
+  border: 1.5px solid var(--input, #9a9589);
+  background-color: #ffffff;
+  color: var(--ws-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 7px 11px;
+  transition: border-color 120ms var(--ws-ease);
+}
+
+.dark .ws-field-input {
+  background-color: #1b2029;
+  border-color: #525d6f;
+}
+
+.ws-field-input-search {
+  padding-left: 32px;
+}
+
+.ws-field-input::placeholder {
+  color: var(--ws-ink-faint);
+}
+
+.ws-field-input:focus {
+  outline: none;
+  border-color: var(--ws-accent);
+}
+
+.ws-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 5px;
+  background-color: #ece9e0;
+}
+
+@media (min-width: 640px) {
+  .ws-segmented {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.dark .ws-segmented {
+  background-color: #1e242f;
+}
+
+.ws-segment-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 0;
+  background-color: transparent;
+  color: var(--ws-ink-mute);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ws-ease),
+    color 120ms var(--ws-ease);
+}
+
+.ws-segment-btn:hover {
+  color: var(--ws-ink);
+}
+
+.ws-segment-btn[aria-checked='true'] {
+  background-color: #ffffff;
+  color: #18181b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.09);
+}
+
+.dark .ws-segment-btn[aria-checked='true'] {
+  background-color: #2b3342;
+  color: #eef0f4;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+.ws-segment-btn:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: -2px;
+}
+
+.ws-rail-api-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  border: 0;
+  background-color: rgba(255, 255, 255, 0.07);
+  color: #eceff3;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 140ms var(--ws-ease);
+}
+
+.ws-rail-api-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.ws-rail-api-btn:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 1px;
 }

@@ -430,7 +430,7 @@ export const TTS_PROVIDERS: Record<BuiltInTTSProviderId, TTSProviderConfig> = {
 
   'qwen-tts': {
     id: 'qwen-tts',
-    name: 'Qwen TTS (阿里云百炼)',
+    name: 'Qwen TTS (Alibaba Cloud)',
     requiresApiKey: true,
     defaultBaseUrl: 'https://dashscope.aliyuncs.com/api/v1',
     endpointPath: '/services/aigc/multimodal-generation/generation',
@@ -887,7 +887,7 @@ export const TTS_PROVIDERS: Record<BuiltInTTSProviderId, TTSProviderConfig> = {
     models: [{ id: 'mimo-v2.5-tts', name: 'MiMo V2.5 TTS' }],
     defaultModelId: 'mimo-v2.5-tts',
     voices: [
-      { id: 'mimo_default', name: 'MiMo 默认', language: 'zh-CN', gender: 'neutral' },
+      { id: 'mimo_default', name: 'MiMo Padrão', language: 'zh-CN', gender: 'neutral' },
       { id: '冰糖', name: '冰糖', language: 'zh-CN', gender: 'female' },
       { id: '茉莉', name: '茉莉', language: 'zh-CN', gender: 'female' },
       { id: '苏打', name: '苏打', language: 'zh-CN', gender: 'male' },
@@ -945,7 +945,7 @@ export const TTS_PROVIDERS: Record<BuiltInTTSProviderId, TTSProviderConfig> = {
 
   'doubao-tts': {
     id: 'doubao-tts',
-    name: '豆包 TTS 2.0（火山引擎）',
+    name: 'Doubao TTS 2.0 (Volcengine)',
     requiresApiKey: true,
     scopeVoiceRejectionsToSettings: true,
     defaultBaseUrl: 'https://openspeech.bytedance.com/api/v3/tts',
@@ -1313,7 +1313,7 @@ export const TTS_PROVIDERS: Record<BuiltInTTSProviderId, TTSProviderConfig> = {
 
   'browser-native-tts': {
     id: 'browser-native-tts',
-    name: '浏览器原生 (Web Speech API)',
+    name: 'Nativo do navegador (Web Speech API)',
     requiresApiKey: false,
     icon: '/logos/browser.svg',
     models: [],
@@ -1321,7 +1321,7 @@ export const TTS_PROVIDERS: Record<BuiltInTTSProviderId, TTSProviderConfig> = {
     voices: [
       // Note: Actual voices are determined by the browser and OS
       // These are placeholder - real voices are fetched dynamically via speechSynthesis.getVoices()
-      { id: 'default', name: '默认', language: 'zh-CN', gender: 'neutral' },
+      { id: 'default', name: 'Padrão', language: 'zh-CN', gender: 'neutral' },
     ],
     supportedFormats: ['browser'], // Browser native audio
     speedRange: { min: 0.1, max: 10.0, default: 1.0 },
@@ -1497,7 +1497,7 @@ export const ASR_PROVIDERS: Record<BuiltInASRProviderId, ASRProviderConfig> = {
 
   'qwen-asr': {
     id: 'qwen-asr',
-    name: 'Qwen ASR (阿里云百炼)',
+    name: 'Qwen ASR (Alibaba Cloud)',
     requiresApiKey: true,
     defaultBaseUrl: 'https://dashscope.aliyuncs.com/api/v1',
     icon: '/logos/bailian.svg',
@@ -1568,7 +1568,7 @@ export const ASR_PROVIDERS: Record<BuiltInASRProviderId, ASRProviderConfig> = {
 
   'browser-native': {
     id: 'browser-native',
-    name: '浏览器原生 ASR (Web Speech API)',
+    name: 'ASR Nativo do Navegador (Web Speech API)',
     requiresApiKey: false,
     icon: '/logos/browser.svg',
     models: [],

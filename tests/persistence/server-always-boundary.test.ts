@@ -24,7 +24,7 @@
  * synthetic sources (so a rule that stops matching fails here) and then on the
  * repository.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -78,7 +78,9 @@ const codeFiles = read([
   ...CODE_FILES.map((file) => join(ROOT, file)),
 ]);
 const configFiles = read(
-  CONFIG_FILES.map((file) => join(ROOT, file)).filter((path) => statSync(path).isFile()),
+  CONFIG_FILES.map((file) => join(ROOT, file)).filter(
+    (path) => existsSync(path) && statSync(path).isFile(),
+  ),
 );
 
 // ---------------------------------------------------------------------------

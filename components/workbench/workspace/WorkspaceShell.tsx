@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useVisualViewport } from '@/lib/hooks/use-visual-viewport';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { WORKSPACE_NARROW_QUERY } from '@/lib/adaptive/media-queries';
@@ -153,7 +154,6 @@ import { WorkspaceRail } from './WorkspaceRail';
 import { WorkspaceMobileBar, WorkspaceMobileDrawer } from './WorkspaceMobileBar';
 import { WorkspaceHome } from './WorkspaceHome';
 import { WorkspaceChatPane } from './WorkspaceChatPane';
-import { WorkspaceClassroomPane } from './WorkspaceClassroomPane';
 import { usePaneSteady } from './use-pane-steady';
 import {
   NO_PREVIEW_TAB,
@@ -167,16 +167,31 @@ import { requestCourse, type RequestCourse } from '@/lib/workbench/conversation-
 import { PaneTab } from './PaneTab';
 import { ResizeHandle } from './ResizeHandle';
 import { useResizeDragOwner } from './resize-drag-owner';
-import { MaterialLibraryPage } from './MaterialLibraryPage';
-import { WorkspaceCoursesPage } from './WorkspaceCoursesPage';
-import { WorkspaceSearchPalette } from './WorkspaceSearchPalette';
-import { SettingsDialog } from '@/components/settings';
 import { isMacPlatform, isNewChatShortcut, isSearchShortcut } from '@/lib/workbench/shortcuts';
 import type { LibraryMaterial } from '@/lib/workbench/material-library-client';
 import { hostPageItems, useWorkbenchShellExtensions } from '@/lib/workbench/shell-extensions';
 import type { MaterialSeed, MaterialSeedTarget } from '@/components/workbench/compose-extras';
 import { pendingQuestion } from '@/components/workbench/chat/question-card-state';
 import { FetchEventSource } from '@/lib/utils/fetch-event-source';
+
+/*
+ * Panes and dialogs that only appear on demand load as separate chunks, so the
+ * workspace's first load carries the shell and home view only. The classroom
+ * player alone pulls in the slide renderers, the action engine and KaTeX.
+ */
+const WorkspaceClassroomPane = dynamic(() =>
+  import('./WorkspaceClassroomPane').then((m) => m.WorkspaceClassroomPane),
+);
+const MaterialLibraryPage = dynamic(() =>
+  import('./MaterialLibraryPage').then((m) => m.MaterialLibraryPage),
+);
+const WorkspaceCoursesPage = dynamic(() =>
+  import('./WorkspaceCoursesPage').then((m) => m.WorkspaceCoursesPage),
+);
+const WorkspaceSearchPalette = dynamic(() =>
+  import('./WorkspaceSearchPalette').then((m) => m.WorkspaceSearchPalette),
+);
+const SettingsDialog = dynamic(() => import('@/components/settings').then((m) => m.SettingsDialog));
 
 const EMPTY_SESSIONS: ProHomeSessionItem[] = [];
 
@@ -213,13 +228,33 @@ function syncAttachedSessionTitle(sessionId: string, title: string | null): void
  * update Next's search-param readers, while the controller below keeps its own
  * live pane state and never treats those mirrored values as a second writer.
  */
-export function WorkspaceShell() {
+export function WorkspaceShell({
+  defaultNavOpen = false,
+  disableAutoTour = false,
+}: {
+  readonly defaultNavOpen?: boolean;
+  readonly disableAutoTour?: boolean;
+} = {}) {
   const searchParams = useSearchParams();
   const [initialPanes] = useState(() => readWorkspacePanes(searchParams));
-  return <WorkspaceShellController initialPanes={initialPanes} />;
+  return (
+    <WorkspaceShellController
+      initialPanes={initialPanes}
+      defaultNavOpen={defaultNavOpen}
+      disableAutoTour={disableAutoTour}
+    />
+  );
 }
 
-function WorkspaceShellController({ initialPanes }: { readonly initialPanes: WorkspacePanes }) {
+function WorkspaceShellController({
+  initialPanes,
+  defaultNavOpen,
+  disableAutoTour,
+}: {
+  readonly initialPanes: WorkspacePanes;
+  readonly defaultNavOpen: boolean;
+  readonly disableAutoTour: boolean;
+}) {
   const { t } = useI18n();
   const navigation = useWorkspacePaneNavigation(initialPanes);
 
@@ -390,7 +425,9 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
       rememberWorkspaceHome();
     }
   }, [panes.courseId, panes.sessionId]);
-  const [navDefault] = useState(() => defaultNavCollapsed(initialPanes));
+  const [navDefault] = useState(() =>
+    defaultNavOpen ? false : defaultNavCollapsed(initialPanes),
+  );
   const collapse = usePaneCollapse(navDefault);
   const [courseTabs, setCourseTabs] = useState(() => restoreCourseTabs(null, panes.courseId));
   /**
@@ -845,6 +882,10 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
    * search's Settings action both open it.
    */
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The dialog's chunk loads on first open, then stays mounted so closing
+  // keeps its exit animation and reopening is instant.
+  const [settingsMounted, setSettingsMounted] = useState(false);
+  if (settingsOpen && !settingsMounted) setSettingsMounted(true);
   /** The phone's navigation sheet (`WorkspaceMobileDrawer`): the rail, below `md`. */
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => {
@@ -1075,7 +1116,9 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
   const accessGateOpen = useAccessCodeGateOpen();
   const [tourRunning, setTourRunning] = useState(false);
   const showTour =
-    accessGateOpen && tourPending && (tourRunning || (render.home && tourFits && guideSettled));
+    accessGateOpen &&
+    tourPending &&
+    (tourRunning || (!disableAutoTour && render.home && tourFits && guideSettled));
   const currentTourSteps = useMemo(
     () => TOUR_STEPS.filter((step) => !step.needsGuide || !!guideCourseId),
     [guideCourseId],
@@ -2095,7 +2138,9 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
       <div className="ws-pane-row flex min-h-0 w-full flex-1 overflow-hidden">
         {courses.importInput}
 
-        <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+        {settingsMounted ? (
+          <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+        ) : null}
 
         {/* Mounted only while open, so every opening starts from an empty query. */}
         {searchOpen ? (
@@ -2197,6 +2242,7 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
             conversation={panes.sessionId ?? (draftCourseId ? `draft:${draftCourseId}` : null)}
             draftConversation={draftConversation}
             onStartNewChat={startChatOutOfBlockedStable}
+            onOpenSettings={() => setSettingsOpen(true)}
             onRename={
               // Only a conversation that exists can be named. A draft one has no
               // id to PATCH — its first message mints the session, and the title
@@ -2280,12 +2326,17 @@ function WorkspaceShellController({ initialPanes }: { readonly initialPanes: Wor
             // The home composer's `@` picker names courses from the same one list
             // the rail and the conversation composer use.
             courseOptions={courseOptions}
+            courses={courses}
+            courseRuns={courseRuns}
             onOpenSession={openCreatedSession}
             onOpenSessionAfterLeaving={openCreatedSessionAfterLeaving}
             materialSeed={materialSeed}
             onMaterialSeedConsumed={consumeMaterialSeed}
             promptSeed={promptSeeds.seed}
             onPromptSeedConsumed={promptSeeds.consume}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenCourse={browseCourse}
+            onOpenView={openView}
           />
         ) : null}
 

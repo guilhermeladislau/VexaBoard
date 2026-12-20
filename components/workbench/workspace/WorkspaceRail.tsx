@@ -61,6 +61,7 @@ import {
 import {
   AlertCircle,
   BookOpen,
+  KeyRound,
   Library,
   Clock3,
   LoaderCircle,
@@ -111,6 +112,7 @@ import { deleteWorkspaceSession } from '@/lib/workbench/workspace-actions';
 import { SESSION_TITLE_MAX_LENGTH, workbenchSessionTitle } from '@/lib/workbench/session-title';
 import { InlineNameRow, WorkspaceRowMenu } from './workspace-row-controls';
 import { shortcutLabel, useIsMac } from '@/lib/workbench/shortcuts';
+import { requestSettingsSection } from '@/lib/workbench/settings-intent';
 
 /**
  * Rows the chat list shows before it pages: the list owns the rail's body,
@@ -432,8 +434,23 @@ export function WorkspaceRail({
         <div
           aria-label={t('workspace.utilitiesAria')}
           data-testid="pro-rail-utilities-mini"
-          className="flex shrink-0 flex-col items-center pb-3.5 pt-2"
+          className="flex shrink-0 flex-col items-center gap-1.5 pb-3.5 pt-2"
         >
+          {destinations.some((item) => item.id === 'models') ? null : (
+            <button
+              type="button"
+              data-testid="pro-rail-api-keys-mini"
+              onClick={() => {
+                requestSettingsSection('model-services');
+                onOpenSettings();
+              }}
+              aria-label={t('workspace.studyDesk.railApiButton')}
+              title={t('workspace.studyDesk.railApiButton')}
+              className="ws-mini-btn"
+            >
+              <KeyRound className="size-[17px]" aria-hidden="true" />
+            </button>
+          )}
           <WorkspaceAccountBlock mini onOpenSettings={onOpenSettings} onOpenGuide={onOpenGuide} />
         </div>
         {miniResizeHandle}
@@ -527,22 +544,11 @@ export function WorkspaceRail({
         {/* The wordmark is the way home: back to the bare workspace. */}
         <HomeLink testId="pro-nav-home" onGoHome={onGoHome} className="-ml-1.5 px-1.5 py-1">
           <img
-            src={brand.logoSrc}
+            src={brand.logoDarkSrc ?? brand.logoSrc}
             alt=""
             aria-hidden="true"
-            className={cn(
-              'h-[22px] w-auto max-w-[128px] shrink-0',
-              brand.logoDarkSrc ? 'dark:hidden' : 'ws-wordmark',
-            )}
+            className="h-[22px] w-auto max-w-[138px] shrink-0"
           />
-          {brand.logoDarkSrc ? (
-            <img
-              src={brand.logoDarkSrc}
-              alt=""
-              aria-hidden="true"
-              className="hidden h-[22px] w-auto max-w-[128px] shrink-0 dark:block"
-            />
-          ) : null}
         </HomeLink>
         {/* THE rail's header, and therefore where the rail folds — the same
             button, in the same place, that the conversation and the classroom
@@ -660,6 +666,22 @@ export function WorkspaceRail({
         aria-label={t('workspace.utilitiesAria')}
         data-testid="pro-rail-utilities"
       >
+        {destinations.some((item) => item.id === 'models') ? null : (
+          <button
+            type="button"
+            data-testid="pro-rail-api-keys"
+            onClick={() => {
+              requestSettingsSection('model-services');
+              onOpenSettings();
+            }}
+            className="ws-rail-api-btn"
+          >
+            <KeyRound className="size-4 shrink-0 text-[#4ade80]" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-left">
+              {t('workspace.studyDesk.railApiButton')}
+            </span>
+          </button>
+        )}
         <WorkspaceAccountBlock onOpenSettings={onOpenSettings} onOpenGuide={onOpenGuide} />
       </div>
 

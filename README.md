@@ -5,95 +5,274 @@
 <h1 align="center">VexaBoard</h1>
 
 <p align="center">
-  <strong>Portal web para criação, edição e condução de salas de aula interativas multiagente com IA.</strong><br/>
-  Arquitetura full-stack em Next.js 16 (App Router), runtime assíncrono durável em PostgreSQL, autenticação OIDC e criptografia BYOK por conta.
+  <strong>Ferramenta local de estudos e criação de salas de aula interativas multiagente com IA.</strong><br/>
+  Aplicação full-stack em Next.js 16 (App Router) com persistência em PostgreSQL local, interface em Português do Brasil e painel dedicado para seleção de modelos e chaves de API.
 </p>
 
 ---
 
 ## Visão Geral
 
-O **VexaBoard** unifica em um único ambiente (**Agent Workbench**) a autoria assistida por agentes de IA e a execução interativa de salas de aula. Em vez de um chat genérico de turno único, o sistema orquestra múltiplos papéis (professor assistente, mediador e participantes), gera cenas estruturadas (slides, quizzes, simulações HTML e projetos PBL) e mantém edição visual ao vivo com persistência por proprietário.
+O **VexaBoard** reúne em um único espaço de estudos (**Painel de Estudos** e **Sala de Aula**) a criação assistida por agentes de IA, organização de materiais e execução interativa de aulas. Em vez de um chat comum, o sistema gera aulas estruturadas com múltiplos papéis (professor e alunos), slides visuais, fórmulas matemáticas, diagramas, quizzes, simulações interativas e narração em áudio sincronizada.
 
-### Experiência e Funcionalidades
+### Principais Recursos
 
-- **Agent Workbench (`/`):** barra lateral retrátil com busca global (`Ctrl+K`), organização de cursos em pastas, *Base de conhecimento* e histórico de sessões de agente;
-- **Compositor Multimodal (ProseMirror):** upload e parsing de materiais (PDFs, documentos, imagens, áudio/vídeo), menções `@` a cursos/materiais, comandos `/` de *skills* e transcrição por voz;
-- **Modos Lado a Lado e Tela Cheia (`Learn | Edit`):** visualização simultânea do chat com o agente autor e da sala de aula ativa em abas, com alternância instantânea para edição visual de slides;
-- **Internacionalização e Acessibilidade:** interface padrão em Português do Brasil (`pt-BR`), suporte completo a 12 idiomas e temas claro/escuro com tokens dedicados.
+- **Painel de Estudos (`/`):** barra lateral aberta com busca rápida (`Ctrl+K`), pastas de cursos, base de conhecimento (PDFs, documentos, imagens, áudio/vídeo) e histórico de sessões;
+- **Modelos e APIs (`/workspace?view=models`):** tela dedicada para cadastrar chaves de API, testar conexão com provedores e definir o modelo usado em cada etapa (roteiro, slides, agente, voz/TTS, imagem e busca web);
+- **Modo Estudo e Edição ao Vivo (`Learn | Edit`):** acompanhe a aula com narração e chat interativo ou edite slides visualmente em tempo real;
+- **Interface em Português do Brasil (`pt-BR`):** textos, controles, avisos de voz e fluxos configurados por padrão em português, com suporte a tema claro e escuro.
 
 ---
 
-## Arquitetura Técnica
+## Pré-requisitos
 
-```mermaid
-flowchart LR
-    UI["Frontend Next.js 16 + React 19<br/>(Workbench, Slide Editor, PBL, Lousa)"] -->|HTTP / SSE| API["Route Handlers<br/>(app/api/**)"]
-    API --> AUTH["OIDC + PKCE S256 &<br/>Owner Scoping"]
-    API --> RUNNERS["Runners em Background<br/>(Agent, Generation, Extraction)"]
-    RUNNERS --> AI["Camada Multi-Provedor<br/>(OpenAI, Anthropic, Google, DeepSeek...)"]
-    API --> DB[("PostgreSQL<br/>Cursos, Sessões, Materiais, Chaves AES-256-GCM")]
-    RUNNERS --> DB
+Antes de começar, certifique-se de ter instalado na sua máquina:
+
+1. **Node.js** `>= 22.19.0`
+   - Confira com: `node -v`
+2. **pnpm** (`10.x`)
+   - Se não tiver instalado, ative pelo Corepack:
+     ```bash
+     corepack enable
+     corepack prepare pnpm@10.28.0 --activate
+     ```
+   - Confira com: `pnpm -v`
+3. **Docker** (com Docker Compose v2) para rodar o PostgreSQL local
+   - Confira com: `docker --version` e `docker compose version`
+4. **Pelo menos uma chave de API de IA**
+   - Exemplo mais simples: **Google AI Studio** (`GOOGLE_API_KEY`), que cobre modelos de texto (Gemini), áudio/narração (Gemini TTS) e imagem (Nano Banana) com uma única chave.
+   - Opcionalmente, **Tavily** (`TAVILY_API_KEY`) para pesquisa na web durante a criação das aulas, ou outros provedores como OpenAI, Anthropic, DeepSeek, OpenRouter e Ollama local.
+
+---
+
+## Passo a Passo para Rodar Localmente
+
+### 1. Instale as dependências do projeto
+
+Na raiz do repositório, execute:
+
+```bash
+pnpm install
 ```
 
-### 1. Runtime Durável e Comunicação em Tempo Real (`instrumentation.ts`)
+> O script `postinstall` compila automaticamente os pacotes internos (`@openmaic/dsl`, `@openmaic/renderer`, `@openmaic/editor`, `@openmaic/generation`, `@openmaic/storage`, etc.) e sincroniza os assets necessários.
 
-As operações longas não dependem de requisições HTTP bloqueantes. No boot do servidor Node, runners persistentes operam sobre filas em PostgreSQL com controle de *lease/heartbeat* e retomada segura após reinicializações:
+---
 
-- **`AgentRunner` (`lib/server/agent-runtime/`):** executa sessões de agente baseadas em *tool calling* (`@earendil-works/pi-agent-core` e `@earendil-works/pi-ai`), transmitindo eventos e deltas de ferramentas em tempo real via **Server-Sent Events (SSE)** (`/api/agent/sessions/[id]/events` e `/api/agent/owner-events`).
-- **`GenerationRunner` (`lib/server/generation/`):** pipeline assíncrono que planeja roteiros, valida pré-requisitos, gera cenas em paralelo e publica progresso incremental (`/api/generation-runs/**`).
-- **`MaterialExtractionRunner` (`lib/server/material-extraction/`):** processa documentos enviados em *worker threads* dedicadas, utilizando extração local via `unpdf` ou extratores OCR externos configuráveis.
+### 2. Verifique a porta do PostgreSQL (opcional)
 
-### 2. Renderizadores de Cenas e Exportação (`components/scene-renderers/`)
+Por padrão, o banco local sobe na porta **`5432`**. Se você já tiver outro PostgreSQL rodando na porta `5432`, crie um arquivo `.env` na raiz do projeto definindo uma porta livre (por exemplo `5433`):
 
-- **Slides (`@openmaic/dsl` + `@openmaic/renderer` + `@openmaic/editor`):** renderização declarativa baseada em DSL próprio com suporte a fórmulas matemáticas (`KaTeX`), diagramas (`Mermaid`), gráficos (`ECharts` / `Chart.js`), cenas 3D (`Three.js`), quadro branco interativo e narração sincronizada.
-- **Quizzes:** questões estruturadas com correção determinística e avaliação assistida por IA (`/api/quiz-grade`).
-- **Simulações HTML:** execução isolada via `InteractiveIframeHost` com políticas restritas de sandbox e CSP.
-- **Aprendizagem Baseada em Projetos (PBL):** workspace com editor de código (`@monaco-editor/react`), terminal (`@xterm/xterm`) e acompanhamento por etapas.
-- **Exportação e Importação:** conversão para PowerPoint com fórmulas OMML (`pptxgenjs` + `mathml2omml`), pacote HTML standalone offline, pacote ZIP completo e importação de `.pptx` (`@openmaic/importer`).
+```env
+OPENMAIC_DB_PORT=5433
+```
 
-### 3. Pacotes Internos do Monorepo (`packages/`)
+*(Se a porta `5432` estiver livre, você pode pular este passo ou usar `5432` normalmente.)*
 
-| Pacote | Responsabilidade |
+---
+
+### 3. Crie e configure o `.env.local`
+
+Copie o arquivo de exemplo:
+
+```bash
+cp .env.example .env.local
+```
+
+Abra o `.env.local` e configure o banco local, o modo pessoal (sem tela de login/senha no `localhost`), o paralelismo de geração e suas chaves de API:
+
+```env
+# Conexão com o PostgreSQL local (use 5433 se definiu OPENMAIC_DB_PORT=5433 no .env)
+DATABASE_URL=postgres://openmaic:openmaic-dev@127.0.0.1:5433/openmaic
+
+# Modo local pessoal (acesso direto sem senha em localhost)
+VEXABOARD_DEPLOYMENT_MODE=personal
+OWNER_SINGLE_USER=true
+NEXT_PUBLIC_WORKBENCH_ENABLED=true
+OPENMAIC_AGENT_RUNTIME_ENABLED=true
+
+# Desempenho na geração de cenas e áudios em paralelo
+PARALLEL_SCENE_CONCURRENCY=3
+OPENMAIC_AGENT_TTS_CONCURRENCY=4
+
+# Chaves de API (preencha com as suas chaves reais)
+GOOGLE_API_KEY=sua-chave-do-google-ai-studio
+TAVILY_API_KEY=sua-chave-opcional-do-tavily
+```
+
+> **Atenção:** nunca envie o `.env.local` para repositórios públicos — ele está listado no `.gitignore`.
+
+---
+
+### 4. Configure os modelos em `openmaic.yml`
+
+Se ainda não existir um `openmaic.yml` na raiz, crie a partir do exemplo:
+
+```bash
+cp openmaic.example.yml openmaic.yml
+```
+
+Configuração recomendada para uso rápido e estável com Google Gemini (com fallback automático caso um modelo sofra sobrecarga HTTP `503` e com `thinking` mínimo para evitar lentidão):
+
+```yaml
+providers:
+  google:
+    preset: google
+    apiKey: ${GOOGLE_API_KEY}
+    models:
+      - gemini-3.8-flash
+      - gemini-3.7-flash
+      - gemini-3.6-flash
+      - gemini-3.5-flash
+      - gemini-3.5-flash-lite
+      - gemini-3.1-pro-preview
+      - gemini-3-flash-preview
+      - gemini-2.5-flash
+      - gemini-2.5-flash-lite
+      - gemini-2.5-pro
+
+  google-tts:
+    preset: google-tts
+    apiKey: ${GOOGLE_API_KEY}
+    models: [gemini-3.8-flash-tts, gemini-3.8-flash-lite-tts]
+
+  nano-banana:
+    preset: nano-banana
+    apiKey: ${GOOGLE_API_KEY}
+    models: [gemini-nano-banana-2.1]
+
+  tavily:
+    preset: tavily
+    apiKey: ${TAVILY_API_KEY}
+
+slots:
+  llm:
+    model: google:gemini-3-flash-preview
+    fallback: google:gemini-3.5-flash-lite
+    thinking:
+      mode: disabled
+
+  course.outline:
+    model: google:gemini-3-flash-preview
+    fallback: google:gemini-3.5-flash-lite
+    thinking:
+      mode: disabled
+
+  course.content:
+    model: google:gemini-3-flash-preview
+    fallback: google:gemini-3.5-flash-lite
+    thinking:
+      mode: disabled
+
+  agent.title: google:gemini-3.5-flash-lite
+  tts: google-tts:gemini-3.8-flash-lite-tts
+  image: nano-banana:gemini-nano-banana-2.1
+  webSearch: tavily
+  video: null
+```
+
+> Alterações feitas em `openmaic.yml` são recarregadas automaticamente pelo servidor quando o arquivo é salvo. Você também pode ajustar modelos e adicionar outros provedores diretamente pela interface em **Modelos e APIs**.
+
+---
+
+### 5. Suba o banco de dados PostgreSQL local
+
+Execute:
+
+```bash
+pnpm db:up
+```
+
+Aguarde o comando concluir com o container saudável (`healthy`). Os dados das suas aulas, materiais e configurações ficam salvos no volume Docker `openmaic-postgres` mesmo quando você desligar o computador.
+
+Para verificar se o banco está no ar:
+
+```bash
+docker ps
+```
+
+---
+
+### 6. Inicie o servidor de desenvolvimento
+
+```bash
+pnpm dev
+```
+
+Quando aparecer no terminal que o servidor está pronto, abra no navegador:
+
+**[http://localhost:3000](http://localhost:3000)**
+
+Para parar tudo quando terminar:
+1. Pressione `Ctrl + C` no terminal onde o `pnpm dev` está rodando.
+2. Opcionalmente, pare o container do banco com `pnpm db:down` (seus dados permanecem salvos).
+
+---
+
+## Comandos Úteis
+
+| Comando | Descrição |
 | --- | --- |
-| `@openmaic/dsl` | Esquemas e contratos estruturais de cenas, slides e elementos |
-| `@openmaic/geometry` | Cálculos geométricos, coordenadas e layout do canvas |
-| `@openmaic/generation` | Prompts, validadores e pipeline de geração de conteúdo educacional |
-| `@openmaic/renderer` | Motor de renderização de slides, tipografia e geração de snapshots |
-| `@openmaic/editor` | Editor visual interativo para manipulação direta de slides e elementos |
-| `@openmaic/importer` | Parser e conversor de arquivos `.pptx` e pacotes de sala de aula |
-| `@openmaic/storage` | Persistência em PostgreSQL, migrações aditivas e armazenamento de ativos (disco/S3) |
-| `mathml2omml` / `pptxgenjs` | Conversão de expressões matemáticas MathML para OMML e exportação PPTX |
+| `pnpm db:up` | Sobe o PostgreSQL local via Docker (`docker-compose.db.yml`) |
+| `pnpm db:down` | Para o PostgreSQL local mantendo o volume de dados |
+| `pnpm dev` | Sincroniza assets interativos e inicia o Next.js em modo dev |
+| `pnpm build` | Compila a aplicação para produção |
+| `pnpm start` | Inicia o servidor compilado (após `pnpm build`) |
+| `pnpm test` | Executa a suíte de testes unitários com Vitest |
+| `pnpm lint` | Roda a verificação de código com ESLint |
+| `pnpm check` | Verifica formatação com Prettier |
+| `pnpm format` | Formata o código com Prettier |
+| `pnpm check:i18n-keys` | Valida consistência das chaves de tradução em `lib/i18n/` |
+| `pnpm build:packages` | Recompila manualmente todos os pacotes internos em `packages/` |
 
 ---
 
-## Segurança e Isolamento Multi-Conta
+## Solução de Problemas Comuns
 
-- **Autenticação OIDC (`lib/server/identity/`):** fluxo **Authorization Code + PKCE (`S256`)** com validação estrita de `state` e `nonce` e sessões revogáveis armazenadas em PostgreSQL.
-- **Escopo por Proprietário (`ownerId`):** todas as consultas e mutações em cursos (`/api/stages/**`), pastas (`/api/folders/**`), materiais (`/api/materials/**`), sessões de agente (`/api/agent/**`), métricas de uso (`/api/usage`) e configurações são filtradas e validadas no servidor pelo identificador imutável da conta autenticada.
-- **Cofre BYOK (`lib/server/secret-box.ts`):** chaves de API configuradas por cada usuário são cifradas em repouso com **AES-256-GCM** e AAD vinculado ao provedor; apenas sufixos mascarados são devolvidos ao cliente e tokens sensíveis são redatados automaticamente dos logs (`lib/logger.ts`).
-- **Proteção contra SSRF e Abuso (`lib/server/ssrf-guard.ts`, `lib/server/abuse-controls.ts`):** validação de URLs e bloqueio de redes privadas em requisições server-side, além de limites de taxa e cotas por proprietário.
+### 1. Erro de porta `5432` já em uso ao rodar `pnpm db:up`
+Outro PostgreSQL já está usando a porta `5432` na máquina.
+- Defina `OPENMAIC_DB_PORT=5433` no arquivo `.env` na raiz.
+- Atualize a `DATABASE_URL` no `.env.local` para usar `:5433`.
+- Rode `pnpm db:up` novamente.
+
+### 2. Erro `Failed after 3 attempts` / `503 high demand` ou demora excessiva ao gerar aula
+Algum modelo de IA está sobrecarregado ou com raciocínio (*thinking*) longo ativado.
+- Confira em `openmaic.yml` (ou na página **Modelos e APIs**) se o slot principal possui **modelo de fallback** configurado (ex.: `google:gemini-3.5-flash-lite`) e `thinking.mode: disabled`.
+- Use o botão de teste de conexão em **Modelos e APIs** para verificar quais modelos estão respondendo rápido com a sua chave.
+
+### 3. Erro de versão do Node ou pacotes internos desatualizados
+- Confirme `node -v` (`>= 22.19.0`).
+- Rode `pnpm install` ou `pnpm build:packages` novamente.
+
+### 4. Cache corrompido do Next.js durante desenvolvimento
+Se houver erros estranhos após trocar dependências ou arquivos de configuração:
+
+```bash
+rm -rf .next
+pnpm dev
+```
 
 ---
 
-## Stack Tecnológica
+## Estrutura do Projeto
 
-| Camada | Tecnologias |
-| --- | --- |
-| **Core Web** | Next.js 16 (App Router / Turbopack), React 19, TypeScript 5, Tailwind CSS v4 |
-| **UI & Editores** | Radix UI, shadcn/ui, Motion, ProseMirror, Monaco Editor, xterm.js |
-| **Visualização & Mídia** | KaTeX, Mermaid, ECharts, Chart.js, Three.js, Sharp, @napi-rs/canvas |
-| **IA & Agentes** | Vercel AI SDK (`@ai-sdk/*`), Pi Agent Core, suporte multi-provedor (OpenAI, Anthropic, Google Gemini, DeepSeek, Azure, OpenRouter etc.) |
-| **Banco & Storage** | PostgreSQL 16 (`pg`), armazenamento de objetos compatível com S3 |
-| **Qualidade & Testes** | Vitest, Playwright, ESLint 9, Prettier |
+```text
+VexaBoard/
+├── app/                   # Páginas Next.js App Router e Route Handlers (/api/**)
+├── components/            # Interface do Painel de Estudos, Sala de Aula, Editor e Modelos/APIs
+├── lib/                   # Lógica de domínio, agentes, provedores de IA, i18n e persistência
+├── packages/              # Pacotes internos do workspace (@openmaic/dsl, renderer, editor, etc.)
+├── skills/                # Instruções internas usadas pelo agente na criação de aulas
+├── scripts/               # Scripts de build e sincronização de assets locais
+├── tests/                 # Testes automatizados (Vitest)
+├── docker-compose.db.yml  # Configuração do PostgreSQL local em Docker
+├── openmaic.yml           # Configuração de provedores, modelos, fallback e thinking
+└── .env.local             # Variáveis de ambiente locais e chaves de API (não versionado)
+```
 
 ---
 
-## Relação com o Upstream e Licenças
+## Licença
 
-O **VexaBoard** é um projeto open-source independente derivado do [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) (Copyright © 2026 THU-MAIC, Licença MIT). O VexaBoard **não** é um projeto oficial do OpenMAIC nem possui endosso ou afiliação com a THU-MAIC.
-
-- Licença raiz: [LICENSE](./LICENSE)
-- Atribuição e resumo das alterações locais: [NOTICE.md](./NOTICE.md)
-- Inventário de licenças de terceiros (`packages/mathml2omml` sob **LGPL-3.0-or-later** e dependências): [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)
-- Política de segurança: [SECURITY.md](./SECURITY.md)
+Distribuído sob a licença **MIT** — veja [LICENSE](./LICENSE).
+Derivado do projeto open-source [OpenMAIC](https://github.com/THU-MAIC/OpenMAIC) (Copyright © 2026 THU-MAIC).

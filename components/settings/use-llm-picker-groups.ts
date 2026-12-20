@@ -31,6 +31,7 @@ const PLAN_ORDER: ReadonlyMap<string, { rank: number; models: readonly string[] 
 export function llmPickerGroups(
   view: ModelSettingsView | null,
   providers = view ? providersFor(view, 'chat') : [],
+  t?: (key: string) => string,
 ): ModelPickerGroup[] {
   if (!view) return [];
   return providers
@@ -42,7 +43,7 @@ export function llmPickerGroups(
         index,
         group: {
           id: provider.id,
-          name: providerLabel(view, provider.id),
+          name: providerLabel(view, provider.id, t),
           isTokenPlan: !!plan || accountPlan,
           // As Model Services shows it; a custom endpoint gets the generic icon.
           icon: providerLogo(view, provider.id, 'chat') ?? null,
@@ -83,7 +84,10 @@ export function useChatPickerProviders(view: ModelSettingsView | null) {
   );
 }
 
-export function useLLMPickerGroups(view: ModelSettingsView | null): ModelPickerGroup[] {
+export function useLLMPickerGroups(
+  view: ModelSettingsView | null,
+  t?: (key: string) => string,
+): ModelPickerGroup[] {
   const providers = useChatPickerProviders(view);
-  return useMemo(() => llmPickerGroups(view, providers), [view, providers]);
+  return useMemo(() => llmPickerGroups(view, providers, t), [view, providers, t]);
 }

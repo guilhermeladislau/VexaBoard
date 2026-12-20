@@ -102,6 +102,8 @@ export function WorkspaceChatPane({
   readonly conversation?: string | null;
   /** The workspace's new-chat exit for the context-limit notice, passed through to the chat. */
   readonly onStartNewChat?: () => void;
+  /** Opens the Settings dialog (models and API keys). */
+  readonly onOpenSettings?: () => void;
 }) {
   const { t } = useI18n();
   const sessionPrompt = useWorkbenchStore((s) => s.sessionPrompt);

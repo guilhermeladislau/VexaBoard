@@ -44,7 +44,7 @@ export interface UseAudioRecorderOptions {
 
 export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
   const { onTranscription, onError, continuous = false } = options;
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const localeRef = useRef(locale);
   useEffect(() => {
     localeRef.current = locale;
@@ -168,7 +168,13 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
       } catch (error) {
         if (!isCurrentSession(session) || controller.signal.aborted) return;
         log.error('Transcription error:', error);
-        onError?.(error instanceof Error ? error.message : '语音识别失败，请重试');
+        onError?.(
+          error instanceof Error
+            ? error.message
+            : typeof t === 'function'
+              ? t('voice.recognitionFailedRetry')
+              : 'Falha no reconhecimento de fala. Tente novamente.',
+        );
       } finally {
         if (isCurrentSession(session)) {
           transcriptionAbortRef.current = null;
@@ -178,7 +184,7 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
         }
       }
     },
-    [onTranscription, onError, isCurrentSession],
+    [onTranscription, onError, isCurrentSession, t],
   );
 
   // Start recording
@@ -209,7 +215,11 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
           if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
             busyRef.current = false;
             setIsStarting(false);
-            onError?.('您的浏览器不支持语音识别功能');
+            onError?.(
+              typeof t === 'function'
+                ? t('voice.browserNotSupported')
+                : 'Seu navegador não oferece suporte ao reconhecimento de fala.',
+            );
             return;
           }
 
@@ -262,7 +272,10 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
             setIsProcessing(false);
             setIsStarting(false);
             log.error('Speech recognition error:', event.error);
-            let errorMessage = '语音识别失败';
+            let errorMessage =
+              typeof t === 'function'
+                ? t('voice.recognitionFailed')
+                : 'Falha no reconhecimento de fala';
 
             switch (event.error) {
               case 'aborted':
@@ -276,19 +289,34 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
                 }
                 return;
               case 'no-speech':
-                errorMessage = '未检测到语音输入';
+                errorMessage =
+                  typeof t === 'function'
+                    ? t('voice.noSpeechDetected')
+                    : 'Nenhuma fala detectada';
                 break;
               case 'audio-capture':
-                errorMessage = '无法访问麦克风';
+                errorMessage =
+                  typeof t === 'function'
+                    ? t('voice.micAccessFailed')
+                    : 'Não foi possível acessar o microfone';
                 break;
               case 'not-allowed':
-                errorMessage = '麦克风权限被拒绝';
+                errorMessage =
+                  typeof t === 'function'
+                    ? t('voice.micPermissionDenied')
+                    : 'Permissão do microfone negada';
                 break;
               case 'network':
-                errorMessage = '网络错误';
+                errorMessage =
+                  typeof t === 'function'
+                    ? t('voice.networkError')
+                    : 'Erro de rede no reconhecimento de fala';
                 break;
               default:
-                errorMessage = `语音识别错误: ${event.error}`;
+                errorMessage =
+                  typeof t === 'function'
+                    ? t('voice.recognitionError', { error: event.error })
+                    : `Erro no reconhecimento de fala: ${event.error}`;
             }
 
             onError?.(errorMessage);
@@ -379,7 +407,11 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
       setIsRecording(false);
       setIsProcessing(false);
       log.error('Failed to start recording:', error);
-      onError?.('无法访问麦克风，请检查权限设置');
+      onError?.(
+        typeof t === 'function'
+          ? t('voice.micCheckPermissions')
+          : 'Não foi possível acessar o microfone. Verifique as permissões do navegador.',
+      );
     }
   }, [
     onTranscription,
@@ -387,6 +419,7 @@ export function useAudioRecorder(options: UseAudioRecorderOptions = {}) {
     transcribeAudio,
     continuous,
     locale,
+    t,
     isCurrentSession,
     releaseResources,
     clearRecordingTimer,
